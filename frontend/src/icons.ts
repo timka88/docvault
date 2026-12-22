@@ -22,7 +22,6 @@ export const HERO_PATTERN_SVG = `
     </linearGradient>
   </defs>
   <rect width="420" height="120" fill="url(#dv-grid)"/>
-  <!-- Layered architectural document silhouettes -->
   <g opacity="0.9">
     <rect x="242" y="18" width="94" height="110" rx="10" transform="rotate(-7 242 18)" fill="var(--pan)" stroke="var(--line)" stroke-width="1.2"/>
     <rect x="276" y="14" width="102" height="114" rx="10" transform="rotate(3 276 14)" fill="var(--surface)" stroke="var(--line)" stroke-width="1.2"/>
@@ -76,10 +75,13 @@ export const ICONS = {
   word: svg('<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M8 13l1.5 5 1.5-4 1.5 4L14 13"/>', 15),
   edit: svg('<path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.12 2.12 0 0 1 3 3L12 15l-4 1 1-4Z"/>', 15),
   trash: svg('<polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>', 15),
+  history: svg('<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/>', 15),
+  restore: svg('<polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/>', 14),
+  snippet: svg('<polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>', 14),
   shield: svg('<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>', 14),
   scales: svg('<path d="M12 3v18"/><path d="M5 7h14"/><path d="M5 7l-2 6h4l-2-6zM19 7l-2 6h4l-2-6z"/><path d="M8 21h8"/>', 15),
-  contract: svg('<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M9 15l2 2 4-4"/>', 15),
   briefcase: svg('<rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/>', 15),
+  users: svg('<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>', 15),
   folder: svg('<path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>', 15),
   flow: svg('<line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="14" y2="18"/>', 14),
   pages: svg('<rect x="5" y="3" width="14" height="8" rx="1.5"/><rect x="5" y="13" width="14" height="8" rx="1.5"/>', 14),
@@ -89,9 +91,9 @@ export const ICONS = {
 };
 
 export function spaceIconSvg(spaceId: string): string {
-  if (spaceId === 'customs') return ICONS.scales;
-  if (spaceId === 'contracts') return ICONS.contract;
-  if (spaceId === 'hr') return ICONS.briefcase;
+  if (spaceId === 'claims' || spaceId === 'customs') return ICONS.scales;
+  if (spaceId === 'sales' || spaceId === 'contracts') return ICONS.briefcase;
+  if (spaceId === 'hr') return ICONS.users;
   return ICONS.folder;
 }
 

@@ -1,5 +1,5 @@
-import { DEFAULT_DOCUMENTS, DEFAULT_SPACES, DEFAULT_VIEWS } from '../presets';
-import type { DocumentItem, SavedView, Space } from '../types';
+import { DEFAULT_DOCUMENTS, DEFAULT_SNIPPETS, DEFAULT_SPACES, DEFAULT_VIEWS } from '../presets';
+import type { DocumentItem, HistoryEntry, SavedView, Snippet, Space } from '../types';
 
 export interface StorageAdapter {
   readonly mode: 'server' | 'browser';
@@ -12,6 +12,12 @@ export interface StorageAdapter {
   listViews(spaceId?: string): Promise<SavedView[]>;
   saveView(view: SavedView): Promise<SavedView>;
   deleteView(id: string): Promise<void>;
+  listSnippets(spaceId?: string): Promise<Snippet[]>;
+  saveSnippet(sn: Snippet): Promise<Snippet>;
+  deleteSnippet(id: string): Promise<void>;
+  getHistory(docId: string): Promise<HistoryEntry[]>;
+  getTrash(spaceId?: string): Promise<HistoryEntry[]>;
+  restoreHistory(hid: number): Promise<DocumentItem>;
   exportDocx?(text: string, filename: string): Promise<{ name: string; path: string }>;
 }
 
@@ -62,6 +68,26 @@ class ApiAdapter implements StorageAdapter {
   deleteView(id: string) {
     return reqJson<void>(`/api/views/${encodeURIComponent(id)}`, { method: 'DELETE' });
   }
+  listSnippets(spaceId?: string) {
+    const q = spaceId ? `?space_id=${encodeURIComponent(spaceId)}` : '';
+    return reqJson<Snippet[]>(`/api/snippets${q}`);
+  }
+  saveSnippet(sn: Snippet) {
+    return reqJson<Snippet>('/api/snippets', { method: 'POST', body: JSON.stringify(sn) });
+  }
+  deleteSnippet(id: string) {
+    return reqJson<void>(`/api/snippets/${encodeURIComponent(id)}`, { method: 'DELETE' });
+  }
+  getHistory(docId: string) {
+    return reqJson<HistoryEntry[]>(`/api/documents/${encodeURIComponent(docId)}/history`);
+  }
+  getTrash(spaceId?: string) {
+    const q = spaceId ? `?space_id=${encodeURIComponent(spaceId)}` : '';
+    return reqJson<HistoryEntry[]>(`/api/trash${q}`);
+  }
+  restoreHistory(hid: number) {
+    return reqJson<DocumentItem>(`/api/history/${hid}/restore`, { method: 'POST' });
+  }
   exportDocx(text: string, filename: string) {
     return reqJson<{ name: string; path: string }>('/api/export/docx', {
       method: 'POST',
@@ -71,7 +97,16 @@ class ApiAdapter implements StorageAdapter {
 }
 
 const DB_NAME = 'docvault-idb';
-const DB_VERSION = 1;
+const DB_VERSION = 2;
+
+interface IdbHistoryRecord {
+  hid?: number;
+  doc_id: string;
+  space_id: string;
+  saved_at: string;
+  action: string;
+  version: DocumentItem;
+}
 
 function openIdb(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
@@ -81,6 +116,10 @@ function openIdb(): Promise<IDBDatabase> {
       if (!db.objectStoreNames.contains('spaces')) db.createObjectStore('spaces', { keyPath: 'id' });
       if (!db.objectStoreNames.contains('documents')) db.createObjectStore('documents', { keyPath: 'id' });
       if (!db.objectStoreNames.contains('views')) db.createObjectStore('views', { keyPath: 'id' });
+      if (!db.objectStoreNames.contains('snippets')) db.createObjectStore('snippets', { keyPath: 'id' });
+      if (!db.objectStoreNames.contains('history')) {
+        db.createObjectStore('history', { keyPath: 'hid', autoIncrement: true });
+      }
     };
     req.onsuccess = () => resolve(req.result);
     req.onerror = () => reject(req.error);
@@ -96,6 +135,15 @@ function idbAll<T>(db: IDBDatabase, store: string): Promise<T[]> {
   });
 }
 
+function idbGet<T>(db: IDBDatabase, store: string, key: IDBValidKey): Promise<T | undefined> {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(store, 'readonly');
+    const req = tx.objectStore(store).get(key);
+    req.onsuccess = () => resolve(req.result as T | undefined);
+    req.onerror = () => reject(req.error);
+  });
+}
+
 function idbPut<T>(db: IDBDatabase, store: string, val: T): Promise<void> {
   return new Promise((resolve, reject) => {
     const tx = db.transaction(store, 'readwrite');
@@ -105,7 +153,7 @@ function idbPut<T>(db: IDBDatabase, store: string, val: T): Promise<void> {
   });
 }
 
-function idbDel(db: IDBDatabase, store: string, key: string): Promise<void> {
+function idbDel(db: IDBDatabase, store: string, key: IDBValidKey): Promise<void> {
   return new Promise((resolve, reject) => {
     const tx = db.transaction(store, 'readwrite');
     tx.objectStore(store).delete(key);
@@ -129,6 +177,10 @@ class IndexedDbAdapter implements StorageAdapter {
       for (const sp of DEFAULT_SPACES) await idbPut(db, 'spaces', sp);
       for (const doc of DEFAULT_DOCUMENTS) await idbPut(db, 'documents', doc);
       for (const v of DEFAULT_VIEWS) await idbPut(db, 'views', v);
+    }
+    const existingSnips = await idbAll<Snippet>(db, 'snippets');
+    if (existingSnips.length === 0) {
+      for (const sn of DEFAULT_SNIPPETS) await idbPut(db, 'snippets', sn);
     }
     return db;
   }
@@ -156,13 +208,37 @@ class IndexedDbAdapter implements StorageAdapter {
     const filtered = spaceId ? all.filter((d) => d.space_id === spaceId) : all;
     return filtered.sort((a, b) => (b.date || '').localeCompare(a.date || ''));
   }
-  async saveDocument(doc: DocumentItem) {
+  async saveDocument(doc: DocumentItem, isNew: boolean) {
     const db = await this.dbPromise;
+    if (!isNew) {
+      const prev = await idbGet<DocumentItem>(db, 'documents', doc.id);
+      if (prev) {
+        const rec: IdbHistoryRecord = {
+          doc_id: prev.id,
+          space_id: prev.space_id,
+          saved_at: new Date().toISOString(),
+          action: 'edit',
+          version: prev,
+        };
+        await idbPut(db, 'history', rec);
+      }
+    }
     await idbPut(db, 'documents', { ...doc, updated_at: new Date().toISOString() });
     return doc;
   }
   async deleteDocument(id: string) {
     const db = await this.dbPromise;
+    const prev = await idbGet<DocumentItem>(db, 'documents', id);
+    if (prev) {
+      const rec: IdbHistoryRecord = {
+        doc_id: prev.id,
+        space_id: prev.space_id,
+        saved_at: new Date().toISOString(),
+        action: 'delete',
+        version: prev,
+      };
+      await idbPut(db, 'history', rec);
+    }
     await idbDel(db, 'documents', id);
   }
   async listViews(spaceId?: string) {
@@ -178,6 +254,60 @@ class IndexedDbAdapter implements StorageAdapter {
   async deleteView(id: string) {
     const db = await this.dbPromise;
     await idbDel(db, 'views', id);
+  }
+  async listSnippets(spaceId?: string) {
+    const db = await this.dbPromise;
+    const all = await idbAll<Snippet>(db, 'snippets');
+    return spaceId ? all.filter((s) => s.space_id === spaceId) : all;
+  }
+  async saveSnippet(sn: Snippet) {
+    const db = await this.dbPromise;
+    await idbPut(db, 'snippets', sn);
+    return sn;
+  }
+  async deleteSnippet(id: string) {
+    const db = await this.dbPromise;
+    await idbDel(db, 'snippets', id);
+  }
+  async getHistory(docId: string) {
+    const db = await this.dbPromise;
+    const all = await idbAll<IdbHistoryRecord>(db, 'history');
+    return all
+      .filter((h) => h.doc_id === docId)
+      .sort((a, b) => (b.hid || 0) - (a.hid || 0))
+      .map((h) => ({ hid: h.hid || 0, saved_at: h.saved_at, action: h.action, version: h.version }));
+  }
+  async getTrash(spaceId?: string) {
+    const db = await this.dbPromise;
+    const activeIds = new Set((await idbAll<DocumentItem>(db, 'documents')).map((d) => d.id));
+    const all = await idbAll<IdbHistoryRecord>(db, 'history');
+    const seen = new Set<string>();
+    const out: HistoryEntry[] = [];
+    for (const h of all.sort((a, b) => (b.hid || 0) - (a.hid || 0))) {
+      if (h.action !== 'delete' || activeIds.has(h.doc_id) || seen.has(h.doc_id)) continue;
+      if (spaceId && h.space_id !== spaceId) continue;
+      seen.add(h.doc_id);
+      out.push({ hid: h.hid || 0, saved_at: h.saved_at, action: h.action, version: h.version });
+    }
+    return out;
+  }
+  async restoreHistory(hid: number) {
+    const db = await this.dbPromise;
+    const rec = await idbGet<IdbHistoryRecord>(db, 'history', hid);
+    if (!rec) throw new Error('Version not found');
+    const restored: DocumentItem = { ...rec.version, updated_at: new Date().toISOString() };
+    const existing = await idbGet<DocumentItem>(db, 'documents', restored.id);
+    if (existing) {
+      await idbPut(db, 'history', {
+        doc_id: existing.id,
+        space_id: existing.space_id,
+        saved_at: new Date().toISOString(),
+        action: 'restore-backup',
+        version: existing,
+      } as IdbHistoryRecord);
+    }
+    await idbPut(db, 'documents', restored);
+    return restored;
   }
 }
 

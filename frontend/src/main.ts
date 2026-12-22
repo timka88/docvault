@@ -1,4 +1,6 @@
 import './styles.css';
+import './phase2.css';
+import { computeWordDiff } from './diff';
 import { getInitialLang, I18N } from './i18n';
 import {
   donutChartSvg,
@@ -10,7 +12,7 @@ import {
   spaceIconSvg,
 } from './icons';
 import { createStorage, type StorageAdapter } from './storage/adapter';
-import type { DocumentItem, FieldDef, FilterState, Lang, SavedView, Space, StatusCode } from './types';
+import type { DocumentItem, FieldDef, FilterState, HistoryEntry, Lang, SavedView, Snippet, Space, StatusCode } from './types';
 
 interface AutoField {
   key: string;
@@ -19,6 +21,14 @@ interface AutoField {
   orig: string;
   n: number;
   value: string;
+}
+
+interface CondBlock {
+  idx: number;
+  label: string;
+  raw: string;
+  body: string;
+  enabled: boolean;
 }
 
 interface CustomRepl {
@@ -37,12 +47,14 @@ interface MarkInfo {
 }
 
 const PH = /\{([^{}\n]{1,60})\}/g;
+const COND_RE = /\[\?([^:\]\n]{1,80}):\s*([\s\S]*?)\]/g;
 
 let storage: StorageAdapter;
 let lang: Lang = getInitialLang();
 let spaces: Space[] = [];
 let docs: DocumentItem[] = [];
 let views: SavedView[] = [];
+let snippets: Snippet[] = [];
 let activeSpaceId = '';
 let activeViewId = '';
 let activeTab: 'docs' | 'build' | 'stats' = 'docs';
@@ -51,12 +63,16 @@ let editingDocId: string | null = null;
 
 const filters: FilterState = { q: '', num: '', status: '', fieldValues: {}, tags: [], from: '', to: '' };
 
+let tCond: CondBlock[] = [];
 let tf: AutoField[] = [];
 let tc: CustomRepl[] = [];
 let docView: 'flow' | 'pages' = (localStorage.getItem('dv-docview') as 'flow' | 'pages') || 'flow';
 let curMark = -1;
 let chListOpen = false;
 let lastMarks: MarkInfo[] = [];
+
+let histEntries: HistoryEntry[] = [];
+let histSelectedHid = 0;
 
 const T = () => I18N[lang];
 const esc = (s: unknown): string =>
@@ -65,6 +81,12 @@ const normCode = (s: string): string => s.toLowerCase().replace(/[^0-9a-zа-яё
 const reEsc = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const uid = (): string => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 const fmtDate = (d: string): string => (d ? d.split('-').reverse().join('.') : '—');
+const fmtStamp = (iso: string): string => {
+  if (!iso) return '—';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso;
+  return d.toLocaleString(lang === 'en' ? 'en-GB' : 'ru-RU', { dateStyle: 'short', timeStyle: 'short' });
+};
 const today = (): string => new Date().toISOString().slice(0, 10);
 
 function currentSpace(): Space {
@@ -183,6 +205,14 @@ function mountShell(): void {
           <div id="sb-views"></div>
           <button type="button" class="sb-add" id="save-view"></button>
         </div>
+        <div class="sb-sec">
+          <div class="sb-head"><span id="sb-snips-title"></span></div>
+          <div id="sb-snips"></div>
+          <button type="button" class="sb-add" id="add-snip"></button>
+        </div>
+        <div class="sb-sec">
+          <button type="button" class="sb-btn" id="open-trash"></button>
+        </div>
         <div class="sb-foot">
           ${ICONS.shield}
           <span id="st"></span>
@@ -206,6 +236,10 @@ function mountShell(): void {
             <h2 id="b-h2"></h2>
             <p class="note" id="b-sub"></p>
             <label class="fl" style="margin-top:12px"><span id="b-base-lbl"></span><select id="t-base"></select></label>
+            <div id="t-cond-wrap" hidden>
+              <p class="sec" id="b-cond-lbl"></p>
+              <div class="cond-list" id="t-cond"></div>
+            </div>
             <p class="sec" id="b-auto-lbl"></p>
             <div class="fields" id="t-fields"></div>
             <p class="sec" id="b-cust-lbl"></p>
@@ -252,6 +286,7 @@ function mountShell(): void {
         <label><span id="ed-l-status"></span><select id="e-status"></select></label>
       </div>
       <div class="g2" id="e-dyn-fields"></div>
+      <div class="snip-bar" id="e-snip-bar" hidden></div>
       <label><span id="ed-l-body"></span><textarea id="e-body" rows="10"></textarea></label>
       <label><span id="ed-l-notes"></span><textarea id="e-notes" rows="2"></textarea></label>
       <div class="acts">
@@ -272,6 +307,35 @@ function mountShell(): void {
         <button type="button" id="sp-cancel"></button>
       </div>
     </form></dialog>
+
+    <dialog id="sn-dlg"><form class="dlg" id="sn-form" method="dialog">
+      <h2 id="sn-h"></h2>
+      <div class="g2">
+        <label><span id="sn-l-title"></span><input id="sn-title" required></label>
+        <label><span id="sn-l-sc"></span><input id="sn-sc" required placeholder="/ст309"></label>
+      </div>
+      <label><span id="sn-l-body"></span><textarea id="sn-body" rows="5" required></textarea></label>
+      <div class="acts">
+        <button type="submit" class="pri" id="sn-save"></button>
+        <button type="button" id="sn-cancel"></button>
+      </div>
+    </form></dialog>
+
+    <dialog id="hist-dlg" class="hist-dlg"><div class="dlg">
+      <h2 id="hist-h"></h2>
+      <div id="hist-body"></div>
+      <div class="acts">
+        <button type="button" id="hist-close"></button>
+      </div>
+    </div></dialog>
+
+    <dialog id="trash-dlg"><div class="dlg">
+      <h2 id="trash-h"></h2>
+      <div class="trash-list" id="trash-list"></div>
+      <div class="acts">
+        <button type="button" id="trash-close"></button>
+      </div>
+    </div></dialog>
 
     <dialog id="cmd-dlg"><div class="dlg" style="padding:16px">
       <input id="cmd-in" autocomplete="off">
@@ -297,10 +361,14 @@ function renderStaticTexts(): void {
   document.getElementById('add-space')!.innerHTML = `${ICONS.plus}<span>${esc(t.newSpace)}</span>`;
   document.getElementById('sb-views-title')!.textContent = t.viewsTitle;
   document.getElementById('save-view')!.innerHTML = `${ICONS.plus}<span>${esc(t.saveViewBtn)}</span>`;
+  document.getElementById('sb-snips-title')!.textContent = t.snippetsTitle;
+  document.getElementById('add-snip')!.innerHTML = `${ICONS.plus}<span>${esc(t.newSnippet)}</span>`;
+  document.getElementById('open-trash')!.innerHTML = `<span class="sb-l">${ICONS.trash}<span>${esc(t.trashBtn)}</span></span>`;
   document.getElementById('st')!.textContent = storage.mode === 'server' ? t.stServer : t.stBrowser;
   document.getElementById('b-h2')!.textContent = t.buildH2;
   document.getElementById('b-sub')!.textContent = t.buildSub;
   document.getElementById('b-base-lbl')!.textContent = t.buildBase;
+  document.getElementById('b-cond-lbl')!.textContent = t.buildCond;
   document.getElementById('b-auto-lbl')!.textContent = t.buildAuto;
   document.getElementById('b-cust-lbl')!.textContent = t.buildCustom;
   document.getElementById('t-add')!.innerHTML = `${ICONS.plus}<span>${esc(t.buildAdd)}</span>`;
@@ -324,6 +392,16 @@ function renderStaticTexts(): void {
   document.getElementById('sp-l-fields')!.textContent = t.spFields;
   document.getElementById('sp-save')!.textContent = t.save;
   document.getElementById('sp-cancel')!.textContent = t.cancel;
+  document.getElementById('sn-h')!.textContent = t.newSnippet;
+  document.getElementById('sn-l-title')!.textContent = t.snipTitle;
+  document.getElementById('sn-l-sc')!.textContent = t.snipShortcut;
+  document.getElementById('sn-l-body')!.textContent = t.snipBody;
+  document.getElementById('sn-save')!.textContent = t.save;
+  document.getElementById('sn-cancel')!.textContent = t.cancel;
+  document.getElementById('hist-h')!.textContent = t.historyTitle;
+  document.getElementById('hist-close')!.textContent = t.close;
+  document.getElementById('trash-h')!.textContent = t.trashTitle;
+  document.getElementById('trash-close')!.textContent = t.close;
   (document.getElementById('cmd-in') as HTMLInputElement).placeholder = t.cmdPh;
 
   const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
@@ -379,6 +457,21 @@ function renderSidebar(): void {
         )
         .join('')
     : `<p class="note" style="padding:0 6px">${esc(T().noViews)}</p>`;
+
+  const snBox = document.getElementById('sb-snips')!;
+  const spSnips = snippets.filter((s) => s.space_id === activeSpaceId);
+  snBox.innerHTML = spSnips.length
+    ? spSnips
+        .map(
+          (s) => `<div style="display:flex;gap:2px;align-items:center">
+        <button type="button" class="sb-btn" data-sn-copy="${esc(s.id)}" title="${esc(s.body)}">
+          <span class="sb-l">${ICONS.snippet}<span>${esc(s.title)}</span></span>
+          <span class="snip-sc">${esc(s.shortcut)}</span>
+        </button>
+        <button type="button" class="sb-del" data-sn-del="${esc(s.id)}" title="${esc(T().del)}">×</button></div>`,
+        )
+        .join('')
+    : `<p class="note" style="padding:0 6px">${esc(T().noSnippets)}</p>`;
 }
 
 function renderFilters(): void {
@@ -475,7 +568,10 @@ function renderListAndDet(): void {
     }),
   ].join('');
 
-  const bodyHtml = esc(cur.body).replace(PH, '<mark>{$1}</mark>');
+  const bodyHtml = esc(cur.body)
+    .replace(COND_RE, (_m, lbl, inner) => `<span class="cond-badge">? ${lbl}</span>${inner}`)
+    .replace(PH, '<mark>{$1}</mark>');
+
   det.innerHTML = `
     <h2>${esc(cur.title)}</h2>
     <div class="chips" style="margin-bottom:14px">
@@ -491,22 +587,43 @@ function renderListAndDet(): void {
       <button type="button" data-a="word">${ICONS.word}<span>${esc(t.openWord)}</span></button>
       <button type="button" data-a="use">${ICONS.build}<span>${esc(t.useAsTpl)}</span></button>
       <button type="button" data-a="edit">${ICONS.edit}<span>${esc(t.edit)}</span></button>
+      <button type="button" data-a="history">${ICONS.history}<span>${esc(t.historyBtn)}</span></button>
       <button type="button" class="ghost" data-a="del">${ICONS.trash}<span>${esc(t.del)}</span></button>
     </div>
   `;
 }
 
-// --- Template Builder 2.0 + Telegram-style Navigator + Pages ---
+// --- Template Builder 2.0 (Conditional Blocks + Auto-Fields + Telegram Navigator + Pages) ---
+function parseCondBlocks(body: string): CondBlock[] {
+  const out: CondBlock[] = [];
+  const rx = new RegExp(COND_RE.source, 'g');
+  let m: RegExpExecArray | null;
+  let idx = 0;
+  while ((m = rx.exec(body))) {
+    out.push({ idx: idx++, label: m[1].trim(), raw: m[0], body: m[2], enabled: true });
+  }
+  return out;
+}
+
+function applyCondBlocks(body: string): string {
+  let idx = 0;
+  return body.replace(new RegExp(COND_RE.source, 'g'), () => {
+    const blk = tCond[idx++];
+    return blk && blk.enabled ? blk.body : '';
+  });
+}
+
 function detectAutoFields(doc: DocumentItem): AutoField[] {
   const sp = currentSpace();
+  const effectiveBody = applyCondBlocks(doc.body);
   const out: AutoField[] = [];
   const add = (key: string, label: string, pattern: string, orig: string) => {
     try {
       const re = new RegExp(pattern, 'gi');
-      const n = (doc.body.match(re) || []).length;
+      const n = (effectiveBody.match(re) || []).length;
       if (n > 0) out.push({ key, label, re, orig, n, value: '' });
     } catch {
-      // ignore
+      // ignore invalid regex
     }
   };
 
@@ -521,7 +638,7 @@ function detectAutoFields(doc: DocumentItem): AutoField[] {
   const seen = new Set<string>();
   let m: RegExpExecArray | null;
   const rx = new RegExp(PH.source, 'g');
-  while ((m = rx.exec(doc.body))) {
+  while ((m = rx.exec(effectiveBody))) {
     if (!seen.has(m[1])) {
       seen.add(m[1]);
       add(`ph:${m[1]}`, `{${m[1]}}`, reEsc(`{${m[1]}}`), `{${m[1]}}`);
@@ -539,7 +656,7 @@ function composeDoc() {
     ...tc.filter((c) => c.find).map((c) => ({ label: c.find, re: new RegExp(reEsc(c.find), 'g'), value: c.value })),
   ];
   const parts: Array<{ i: number; orig: string; label: string; mi?: number }> = [];
-  let t = doc.body.replace(/[\ue000-\uf8ff]/g, '');
+  let t = applyCondBlocks(doc.body).replace(/[\ue000-\uf8ff]/g, '');
   all.forEach((f, i) => {
     t = t.replace(f.re, (match) => {
       parts.push({ i, orig: match, label: f.label });
@@ -677,6 +794,33 @@ function renderBuildOut(): void {
   renderChList();
 }
 
+function renderCondControls(): void {
+  const wrap = document.getElementById('t-cond-wrap')!;
+  const box = document.getElementById('t-cond')!;
+  wrap.hidden = tCond.length === 0;
+  if (!tCond.length) return;
+  box.innerHTML = tCond
+    .map(
+      (c, i) => `<label class="cond-item${c.enabled ? ' on' : ''}">
+        <input type="checkbox" data-cond="${i}"${c.enabled ? ' checked' : ''}>
+        <div><strong>${esc(c.label)}</strong><span>${esc(c.body.trim().slice(0, 95))}${c.body.trim().length > 95 ? '…' : ''}</span></div>
+      </label>`,
+    )
+    .join('');
+}
+
+function renderAutoFieldsList(): void {
+  document.getElementById('t-fields')!.innerHTML = tf.length
+    ? tf
+        .map(
+          (f, i) => `<label class="fl"><span>${esc(f.label)}</span>
+          <input data-tfi="${i}" value="${esc(f.value)}" placeholder="${esc(T().newValPh)}">
+          <small>${esc(T().nowInText(f.orig, f.n))}</small></label>`,
+        )
+        .join('')
+    : `<p class="note">${esc(T().noAutoFields)}</p>`;
+}
+
 function renderBuilderFields(): void {
   const sel = document.getElementById('t-base') as HTMLSelectElement;
   const spDocs = docs.filter((d) => d.space_id === activeSpaceId);
@@ -684,19 +828,13 @@ function renderBuilderFields(): void {
   sel.innerHTML = spDocs.map((d) => `<option value="${esc(d.id)}">${esc(d.title)}</option>`).join('');
   if (spDocs.some((d) => d.id === prev)) sel.value = prev;
   const doc = spDocs.find((d) => d.id === sel.value);
+  tCond = doc ? parseCondBlocks(doc.body) : [];
   tf = doc ? detectAutoFields(doc) : [];
   tc = [];
   curMark = -1;
 
-  document.getElementById('t-fields')!.innerHTML = tf.length
-    ? tf
-        .map(
-          (f, i) => `<label class="fl"><span>${esc(f.label)}</span>
-          <input data-tfi="${i}" placeholder="${esc(T().newValPh)}">
-          <small>${esc(T().nowInText(f.orig, f.n))}</small></label>`,
-        )
-        .join('')
-    : `<p class="note">${esc(T().noAutoFields)}</p>`;
+  renderCondControls();
+  renderAutoFieldsList();
   renderCustomFields();
   renderBuildOut();
 }
@@ -712,6 +850,100 @@ function renderCustomFields(): void {
         )
         .join('')
     : `<p class="note">—</p>`;
+}
+
+// --- Version History & Visual Diff + Trash ---
+async function openHistoryDialog(doc: DocumentItem): Promise<void> {
+  const dlg = document.getElementById('hist-dlg') as HTMLDialogElement;
+  histEntries = await storage.getHistory(doc.id);
+  histSelectedHid = histEntries[0]?.hid || 0;
+  renderHistoryDialog(doc);
+  dlg.showModal();
+}
+
+function renderHistoryDialog(doc: DocumentItem): void {
+  const box = document.getElementById('hist-body')!;
+  const t = T();
+  if (!histEntries.length) {
+    box.innerHTML = `<div class="empty">${EMPTY_DOC_SVG}<span>${esc(t.historyEmpty)}</span></div>`;
+    return;
+  }
+  const active = histEntries.find((h) => h.hid === histSelectedHid) || histEntries[0];
+  const diff = computeWordDiff(active.version.body, doc.body);
+  const diffHtml = diff.tokens
+    .map((tok) => {
+      if (tok.type === 'del') return `<del class="diff-del">${esc(tok.text)}</del>`;
+      if (tok.type === 'add') return `<ins class="diff-ins">${esc(tok.text)}</ins>`;
+      return esc(tok.text);
+    })
+    .join('');
+
+  box.innerHTML = `
+    <div class="hist-grid">
+      <div class="hist-list" id="hist-list">
+        ${histEntries
+          .map(
+            (h) => `<button type="button" class="hist-row" data-hid="${h.hid}"${h.hid === active.hid ? ' aria-current="true"' : ''}>
+            <b>${esc(h.version.title)}</b>
+            <small>${esc(fmtStamp(h.saved_at))} · ${esc(h.action)}</small>
+          </button>`,
+          )
+          .join('')}
+      </div>
+      <div>
+        <div class="diff-meta">
+          <span>${esc(diff.added || diff.removed ? t.diffSummary(diff.added, diff.removed) : t.diffSame)}</span>
+          <button type="button" class="pri" id="hist-restore" data-hid="${active.hid}">${ICONS.restore}<span>${esc(t.restoreVer)}</span></button>
+        </div>
+        <div class="diff-box">${diffHtml}</div>
+      </div>
+    </div>
+  `;
+
+  document.getElementById('hist-list')!.onclick = (e) => {
+    const btn = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-hid]');
+    if (!btn) return;
+    histSelectedHid = Number(btn.dataset.hid);
+    renderHistoryDialog(doc);
+  };
+
+  document.getElementById('hist-restore')!.onclick = async () => {
+    const restored = await storage.restoreHistory(active.hid);
+    docs = await storage.listDocuments();
+    selectedDocId = restored.id;
+    (document.getElementById('hist-dlg') as HTMLDialogElement).close();
+    renderAll();
+    toast(t.restored);
+  };
+}
+
+async function openTrashDialog(): Promise<void> {
+  const dlg = document.getElementById('trash-dlg') as HTMLDialogElement;
+  const items = await storage.getTrash(activeSpaceId);
+  const listEl = document.getElementById('trash-list')!;
+  const t = T();
+  listEl.innerHTML = items.length
+    ? items
+        .map(
+          (it) => `<div class="trash-row">
+            <div><b>${esc(it.version.title)}</b><small>${esc(fmtStamp(it.saved_at))}</small></div>
+            <button type="button" class="pri" data-restore-hid="${it.hid}">${ICONS.restore}<span>${esc(t.restore)}</span></button>
+          </div>`,
+        )
+        .join('')
+    : `<div class="empty">${EMPTY_SEARCH_SVG}<span>${esc(t.trashEmpty)}</span></div>`;
+
+  listEl.onclick = async (e) => {
+    const btn = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-restore-hid]');
+    if (!btn) return;
+    const restored = await storage.restoreHistory(Number(btn.dataset.restoreHid));
+    docs = await storage.listDocuments();
+    selectedDocId = restored.id;
+    dlg.close();
+    renderAll();
+    toast(t.restored);
+  };
+  dlg.showModal();
 }
 
 function renderStats(): void {
@@ -786,6 +1018,15 @@ function switchTab(tab: 'docs' | 'build' | 'stats'): void {
   });
 }
 
+function insertAtCursor(ta: HTMLTextAreaElement, text: string): void {
+  const start = ta.selectionStart ?? ta.value.length;
+  const end = ta.selectionEnd ?? ta.value.length;
+  ta.value = ta.value.slice(0, start) + text + ta.value.slice(end);
+  const next = start + text.length;
+  ta.focus();
+  ta.setSelectionRange(next, next);
+}
+
 function openDocEditor(doc: DocumentItem | null): void {
   const sp = currentSpace();
   editingDocId = doc?.id ?? null;
@@ -807,6 +1048,18 @@ function openDocEditor(doc: DocumentItem | null): void {
       return `<label>${esc(fieldLabel(f))}<input data-ef="${esc(f.key)}" data-et="${f.type}" value="${esc(val)}"></label>`;
     })
     .join('');
+
+  const spSnips = snippets.filter((s) => s.space_id === activeSpaceId);
+  const snipBar = document.getElementById('e-snip-bar')!;
+  snipBar.hidden = spSnips.length === 0;
+  if (spSnips.length) {
+    snipBar.innerHTML = `<small>${esc(T().snipHint)}</small>${spSnips
+      .map(
+        (s) => `<button type="button" class="snip-chip" data-ins-sn="${esc(s.id)}"><span>${esc(s.title)}</span> <code>${esc(s.shortcut)}</code></button>`,
+      )
+      .join('')}`;
+  }
+
   (document.getElementById('ed-dlg') as HTMLDialogElement).showModal();
 }
 
@@ -850,6 +1103,15 @@ function renderCmdResults(q: string): void {
           switchTab('docs');
           renderAll();
         },
+      });
+    }
+  }
+  for (const sn of snippets) {
+    if (!query || sn.title.toLowerCase().includes(query) || sn.shortcut.toLowerCase().includes(query)) {
+      items.push({
+        label: `${sn.shortcut} — ${sn.title}`,
+        meta: t.snippetsTitle,
+        action: () => void copyText(sn.body, t.copied),
       });
     }
   }
@@ -916,6 +1178,9 @@ function wireEvents(): void {
   document.getElementById('lang-btn')!.onclick = toggleLang;
   document.getElementById('cmd-btn')!.onclick = openCmdPalette;
   document.getElementById('add-doc')!.onclick = () => openDocEditor(null);
+  document.getElementById('open-trash')!.onclick = () => void openTrashDialog();
+  document.getElementById('hist-close')!.onclick = () => (document.getElementById('hist-dlg') as HTMLDialogElement).close();
+  document.getElementById('trash-close')!.onclick = () => (document.getElementById('trash-dlg') as HTMLDialogElement).close();
 
   document.getElementById('sb-spaces')!.onclick = (e) => {
     const b = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-sp]');
@@ -953,6 +1218,74 @@ function wireEvents(): void {
     renderFilters();
     renderListAndDet();
   };
+
+  document.getElementById('sb-snips')!.onclick = async (e) => {
+    const delBtn = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-sn-del]');
+    if (delBtn) {
+      await storage.deleteSnippet(delBtn.dataset.snDel!);
+      snippets = await storage.listSnippets();
+      renderSidebar();
+      return;
+    }
+    const copyBtn = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-sn-copy]');
+    if (!copyBtn) return;
+    const sn = snippets.find((s) => s.id === copyBtn.dataset.snCopy);
+    if (sn) await copyText(sn.body, `${T().copied}: ${sn.shortcut}`);
+  };
+
+  document.getElementById('add-snip')!.onclick = () => {
+    (document.getElementById('sn-title') as HTMLInputElement).value = '';
+    (document.getElementById('sn-sc') as HTMLInputElement).value = '/';
+    (document.getElementById('sn-body') as HTMLTextAreaElement).value = '';
+    (document.getElementById('sn-dlg') as HTMLDialogElement).showModal();
+  };
+  document.getElementById('sn-cancel')!.onclick = () => (document.getElementById('sn-dlg') as HTMLDialogElement).close();
+  document.getElementById('sn-form')!.onsubmit = async (e) => {
+    e.preventDefault();
+    const rawSc = (document.getElementById('sn-sc') as HTMLInputElement).value.trim();
+    const shortcut = rawSc.startsWith('/') ? rawSc : `/${rawSc}`;
+    const sn: Snippet = {
+      id: uid(),
+      space_id: activeSpaceId,
+      title: (document.getElementById('sn-title') as HTMLInputElement).value.trim(),
+      shortcut,
+      body: (document.getElementById('sn-body') as HTMLTextAreaElement).value.trim(),
+    };
+    await storage.saveSnippet(sn);
+    snippets = await storage.listSnippets();
+    (document.getElementById('sn-dlg') as HTMLDialogElement).close();
+    renderSidebar();
+    toast(T().saved);
+  };
+
+  // Snippet quick-insert bar & /shortcut auto-expand in Document Editor
+  document.getElementById('e-snip-bar')!.onclick = (e) => {
+    const btn = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-ins-sn]');
+    if (!btn) return;
+    const sn = snippets.find((s) => s.id === btn.dataset.insSn);
+    if (sn) {
+      insertAtCursor(document.getElementById('e-body') as HTMLTextAreaElement, sn.body);
+      toast(T().snipInserted(sn.shortcut));
+    }
+  };
+  (document.getElementById('e-body') as HTMLTextAreaElement).addEventListener('keydown', (e) => {
+    if (e.key !== ' ' && e.key !== 'Enter') return;
+    const ta = e.currentTarget as HTMLTextAreaElement;
+    const pos = ta.selectionStart ?? 0;
+    const before = ta.value.slice(0, pos);
+    const m = before.match(/(\/[^\s/]{1,24})$/);
+    if (!m) return;
+    const sc = m[1].toLowerCase();
+    const sn = snippets.find((s) => s.space_id === activeSpaceId && s.shortcut.toLowerCase() === sc);
+    if (!sn) return;
+    e.preventDefault();
+    const start = pos - m[1].length;
+    const suffix = e.key === 'Enter' ? '\n' : ' ';
+    ta.value = ta.value.slice(0, start) + sn.body + suffix + ta.value.slice(pos);
+    const next = start + sn.body.length + suffix.length;
+    ta.setSelectionRange(next, next);
+    toast(T().snipInserted(sn.shortcut));
+  });
 
   document.getElementById('save-view')!.onclick = async () => {
     const name = window.prompt(T().saveViewPrompt);
@@ -1047,6 +1380,7 @@ function wireEvents(): void {
       renderBuilderFields();
     }
     if (a === 'edit') openDocEditor(cur);
+    if (a === 'history') await openHistoryDialog(cur);
     if (a === 'del') {
       await storage.deleteDocument(cur.id);
       docs = await storage.listDocuments();
@@ -1055,7 +1389,22 @@ function wireEvents(): void {
     }
   };
 
+  // Builder events (including conditional blocks)
   document.getElementById('t-base')!.onchange = () => renderBuilderFields();
+  document.getElementById('t-cond')!.onchange = (e) => {
+    const cb = e.target as HTMLInputElement;
+    if (cb.dataset.cond == null) return;
+    const idx = Number(cb.dataset.cond);
+    tCond[idx].enabled = cb.checked;
+    const prevVals = new Map(tf.map((f) => [f.key, f.value]));
+    const base = docs.find((d) => d.id === (document.getElementById('t-base') as HTMLSelectElement).value);
+    if (base) {
+      tf = detectAutoFields(base).map((f) => ({ ...f, value: prevVals.get(f.key) || '' }));
+    }
+    renderCondControls();
+    renderAutoFieldsList();
+    renderBuildOut();
+  };
   document.getElementById('t-fields')!.oninput = (e) => {
     const inp = e.target as HTMLInputElement;
     if (inp.dataset.tfi != null) {
@@ -1241,6 +1590,7 @@ async function boot(): Promise<void> {
   spaces = await storage.listSpaces();
   docs = await storage.listDocuments();
   views = await storage.listViews();
+  snippets = await storage.listSnippets();
   activeSpaceId = spaces[0]?.id || '';
   wireEvents();
   renderAll();
