@@ -1,59 +1,59 @@
-/* DocVault — Architectural Editorial Light & Dark Theme */
+/* DocVault — Original Archival Mineral & Deep Pine Theme (Light & Dark) */
 :root {
   color-scheme: light;
-  --bg: #f6f4ee;
-  --surface: #ffffff;
-  --pan: #edeae1;
-  --ink: #1c1917;
-  --mute: #6b655c;
-  --line: #e2ddd2;
-  --line-strong: #cdc6b8;
-  --acc: #c25934;
-  --acc-hover: #a84826;
-  --acc-ink: #ffffff;
-  --acc-soft: rgba(194, 89, 52, 0.11);
-  --acc-ring: rgba(194, 89, 52, 0.24);
-  --logo-bg: #1c1917;
-  --logo-stroke: #332e2a;
-  --logo-ink: #f6f4ee;
-  --win: #15803d;
-  --win-soft: rgba(21, 128, 61, 0.11);
-  --lose: #b91c1c;
-  --lose-soft: rgba(185, 28, 28, 0.10);
-  --wait: #a16207;
-  --wait-soft: rgba(161, 98, 7, 0.11);
-  --shadow-sm: 0 1px 2px rgba(28, 25, 23, 0.05), 0 1px 1px rgba(28, 25, 23, 0.03);
-  --shadow-md: 0 8px 24px -6px rgba(28, 25, 23, 0.09), 0 2px 6px -2px rgba(28, 25, 23, 0.04);
-  --font-sans: "Hanken Grotesk", -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif;
-  --font-serif: "New York", "Iowan Old Style", "Georgia", serif;
+  --bg: #f2f3ef;
+  --surface: #fbfcfa;
+  --pan: #e7eae4;
+  --ink: #141b17;
+  --mute: #5a665f;
+  --line: #d8ded6;
+  --line-strong: #bec8bc;
+  --acc: #1f5c4a;
+  --acc-hover: #174739;
+  --acc-ink: #f7faf8;
+  --acc-soft: rgba(31, 92, 74, 0.10);
+  --acc-ring: rgba(31, 92, 74, 0.24);
+  --logo-bg: #141b17;
+  --logo-stroke: #2a3730;
+  --logo-ink: #f2f3ef;
+  --win: #166534;
+  --win-soft: rgba(22, 101, 52, 0.11);
+  --lose: #a62b2b;
+  --lose-soft: rgba(166, 43, 43, 0.10);
+  --wait: #9a5b13;
+  --wait-soft: rgba(154, 91, 19, 0.11);
+  --shadow-sm: 0 1px 2px rgba(20, 27, 23, 0.05), 0 1px 1px rgba(20, 27, 23, 0.03);
+  --shadow-md: 0 8px 24px -6px rgba(20, 27, 23, 0.10), 0 2px 6px -2px rgba(20, 27, 23, 0.04);
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif;
+  --font-serif: "SF Pro Display", -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
   --font-mono: ui-monospace, "SF Mono", "Menlo", monospace;
 }
 
 :root[data-theme=dark] {
   color-scheme: dark;
-  --bg: #121210;
-  --surface: #1b1a17;
-  --pan: #171613;
-  --ink: #f3f0e8;
-  --mute: #9c9589;
-  --line: #2d2b26;
-  --line-strong: #434038;
-  --acc: #e3825c;
-  --acc-hover: #ed9674;
-  --acc-ink: #1a0e09;
-  --acc-soft: rgba(227, 130, 92, 0.15);
-  --acc-ring: rgba(227, 130, 92, 0.30);
-  --logo-bg: #262420;
-  --logo-stroke: #3f3b34;
-  --logo-ink: #f3f0e8;
+  --bg: #0f1412;
+  --surface: #161d1a;
+  --pan: #121816;
+  --ink: #edf2ee;
+  --mute: #8f9e96;
+  --line: #25302b;
+  --line-strong: #36463f;
+  --acc: #4fb895;
+  --acc-hover: #66c9a7;
+  --acc-ink: #091913;
+  --acc-soft: rgba(79, 184, 149, 0.14);
+  --acc-ring: rgba(79, 184, 149, 0.30);
+  --logo-bg: #1f2b26;
+  --logo-stroke: #34463e;
+  --logo-ink: #edf2ee;
   --win: #4ade80;
   --win-soft: rgba(74, 222, 128, 0.14);
   --lose: #f87171;
   --lose-soft: rgba(248, 113, 113, 0.14);
   --wait: #fbbf24;
   --wait-soft: rgba(251, 191, 36, 0.14);
-  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.32);
-  --shadow-md: 0 12px 28px -6px rgba(0, 0, 0, 0.55);
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.34);
+  --shadow-md: 0 12px 28px -6px rgba(0, 0, 0, 0.56);
 }
 
 * { box-sizing: border-box; min-width: 0; }
