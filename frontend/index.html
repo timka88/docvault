@@ -14,11 +14,6 @@
           t = (window.matchMedia && window.matchMedia('(prefers-color-scheme:dark)').matches) ? 'dark' : 'light';
         }
         document.documentElement.setAttribute('data-theme', t);
-        var p = localStorage.getItem('dv-palette');
-        var valid = ['yellow', 'cream', 'blue', 'emerald', 'indigo', 'crimson'];
-        if (p && p !== 'yellow' && valid.indexOf(p) >= 0) {
-          document.documentElement.setAttribute('data-palette', p);
-        }
       } catch (e) {}
     })();
   </script>

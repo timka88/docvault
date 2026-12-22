@@ -20,7 +20,7 @@ jobs:
         with:
           python-version: '3.12'
       - run: pip install fastapi uvicorn pydantic python-docx pytest httpx
-      - run: pytest -v
+      - run: PYTHONPATH=. pytest -v
 
   build-frontend:
     runs-on: ubuntu-latest

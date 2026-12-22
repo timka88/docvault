@@ -1,5 +1,14 @@
 import './styles.css';
 import { getInitialLang, I18N } from './i18n';
+import {
+  donutChartSvg,
+  EMPTY_DOC_SVG,
+  EMPTY_SEARCH_SVG,
+  HERO_PATTERN_SVG,
+  ICONS,
+  LOGO_SVG,
+  spaceIconSvg,
+} from './icons';
 import { createStorage, type StorageAdapter } from './storage/adapter';
 import type { DocumentItem, FieldDef, FilterState, Lang, SavedView, Space, StatusCode } from './types';
 
@@ -28,14 +37,6 @@ interface MarkInfo {
 }
 
 const PH = /\{([^{}\n]{1,60})\}/g;
-const PALETTES = [
-  { id: 'yellow', bg: 'linear-gradient(135deg,#141413 50%,#f5c800 50%)' },
-  { id: 'cream', bg: 'linear-gradient(135deg,#f0eee6 50%,#c96442 50%)' },
-  { id: 'blue', bg: 'linear-gradient(135deg,#0f1d36 50%,#2563eb 50%)' },
-  { id: 'emerald', bg: 'linear-gradient(135deg,#0d261f 50%,#059669 50%)' },
-  { id: 'indigo', bg: 'linear-gradient(135deg,#1a1536 50%,#6d28d9 50%)' },
-  { id: 'crimson', bg: 'linear-gradient(135deg,#2b1019 50%,#e11d48 50%)' },
-] as const;
 
 let storage: StorageAdapter;
 let lang: Lang = getInitialLang();
@@ -153,20 +154,21 @@ function mountShell(): void {
   const app = document.getElementById('app')!;
   app.innerHTML = `
     <header><div class="in">
-      <h1 id="brand"></h1>
+      <div class="brand-wrap">
+        ${LOGO_SVG}
+        <h1 id="brand"></h1>
+      </div>
       <nav>
         <a href="#docs" data-tab="docs" id="nav-docs"></a>
         <a href="#build" data-tab="build" id="nav-build"></a>
         <a href="#stats" data-tab="stats" id="nav-stats"></a>
       </nav>
-      <button type="button" class="thbtn" id="cmd-btn"></button>
-      <div class="pal" id="pal" role="group">
-        ${PALETTES.map((p) => `<button type="button" data-p="${p.id}" style="background:${p.bg}"></button>`).join('')}
+      <div class="hdr-tools">
+        <button type="button" class="cmd-pill" id="cmd-btn"></button>
+        <button type="button" class="icon-btn" id="lang-btn"></button>
+        <button type="button" class="icon-btn" id="theme-btn"></button>
+        <button type="button" class="pri" id="add-doc"></button>
       </div>
-      <button type="button" class="thbtn" id="lang-btn"></button>
-      <button type="button" class="thbtn" id="theme-btn"></button>
-      <button type="button" class="pri" id="add-doc"></button>
-      <div class="st" id="st"></div>
     </div></header>
 
     <div class="shell">
@@ -174,16 +176,22 @@ function mountShell(): void {
         <div class="sb-sec">
           <div class="sb-head"><span id="sb-spaces-title"></span></div>
           <div id="sb-spaces"></div>
-          <button type="button" id="add-space"></button>
+          <button type="button" class="sb-add" id="add-space"></button>
         </div>
         <div class="sb-sec">
           <div class="sb-head"><span id="sb-views-title"></span></div>
           <div id="sb-views"></div>
-          <button type="button" id="save-view"></button>
+          <button type="button" class="sb-add" id="save-view"></button>
+        </div>
+        <div class="sb-foot">
+          ${ICONS.shield}
+          <span id="st"></span>
         </div>
       </aside>
 
       <main>
+        <section class="hero-banner" id="hero"></section>
+
         <section class="view" id="v-docs">
           <aside class="flt" id="flt"></aside>
           <div>
@@ -194,7 +202,7 @@ function mountShell(): void {
         </section>
 
         <section class="view" id="v-build" hidden>
-          <div>
+          <div class="build-panel">
             <h2 id="b-h2"></h2>
             <p class="note" id="b-sub"></p>
             <label class="fl" style="margin-top:12px"><span id="b-base-lbl"></span><select id="t-base"></select></label>
@@ -209,9 +217,9 @@ function mountShell(): void {
             <div class="tbar" id="tbar">
               <div class="tnav">
                 <span id="t-stat"></span>
-                <button type="button" id="t-prev">↑</button>
+                <button type="button" id="t-prev" aria-label="Previous">${ICONS.arrowUp}</button>
                 <b id="t-pos">0 / 0</b>
-                <button type="button" id="t-next">↓</button>
+                <button type="button" id="t-next" aria-label="Next">${ICONS.arrowDown}</button>
                 <button type="button" id="t-list-btn" aria-pressed="false"></button>
               </div>
               <div class="tmode">
@@ -230,8 +238,7 @@ function mountShell(): void {
         </section>
 
         <section class="view" id="v-stats" hidden>
-          <h2 id="s-title"></h2>
-          <div class="kpi" id="kpi"></div>
+          <div class="stats-top" id="stats-top"></div>
           <div class="bars" id="s-bars"></div>
         </section>
       </main>
@@ -258,7 +265,6 @@ function mountShell(): void {
       <div class="g2">
         <label><span id="sp-l-ru"></span><input id="sp-ru" required></label>
         <label><span id="sp-l-en"></span><input id="sp-en" required></label>
-        <label><span id="sp-l-icon"></span><input id="sp-icon" value="📁"></label>
       </div>
       <label><span id="sp-l-fields"></span><input id="sp-fields" required placeholder="Client, Contract #, Amount"></label>
       <div class="acts">
@@ -267,7 +273,7 @@ function mountShell(): void {
       </div>
     </form></dialog>
 
-    <dialog id="cmd-dlg"><div class="dlg" style="padding:14px">
+    <dialog id="cmd-dlg"><div class="dlg" style="padding:16px">
       <input id="cmd-in" autocomplete="off">
       <div class="cmd-list" id="cmd-list"></div>
     </div></dialog>
@@ -281,30 +287,30 @@ function renderStaticTexts(): void {
   const t = T();
   document.documentElement.lang = lang;
   document.getElementById('brand')!.innerHTML = `${esc(t.brandA)}<span>${esc(t.brandB)}</span>`;
-  document.getElementById('nav-docs')!.textContent = t.navDocs;
-  document.getElementById('nav-build')!.textContent = t.navBuild;
-  document.getElementById('nav-stats')!.textContent = t.navStats;
-  document.getElementById('cmd-btn')!.textContent = t.cmdHint;
+  document.getElementById('nav-docs')!.innerHTML = `${ICONS.docs}<span>${esc(t.navDocs)}</span>`;
+  document.getElementById('nav-build')!.innerHTML = `${ICONS.build}<span>${esc(t.navBuild)}</span>`;
+  document.getElementById('nav-stats')!.innerHTML = `${ICONS.stats}<span>${esc(t.navStats)}</span>`;
+  document.getElementById('cmd-btn')!.innerHTML = `${ICONS.search}<span>${esc(t.cmdHint)}</span><kbd>⌘K</kbd>`;
   document.getElementById('lang-btn')!.textContent = lang === 'ru' ? 'EN' : 'RU';
-  document.getElementById('add-doc')!.textContent = t.newDoc;
+  document.getElementById('add-doc')!.innerHTML = `${ICONS.plus}<span>${esc(t.newDoc)}</span>`;
   document.getElementById('sb-spaces-title')!.textContent = t.spacesTitle;
-  document.getElementById('add-space')!.textContent = t.newSpace;
+  document.getElementById('add-space')!.innerHTML = `${ICONS.plus}<span>${esc(t.newSpace)}</span>`;
   document.getElementById('sb-views-title')!.textContent = t.viewsTitle;
-  document.getElementById('save-view')!.textContent = t.saveViewBtn;
+  document.getElementById('save-view')!.innerHTML = `${ICONS.plus}<span>${esc(t.saveViewBtn)}</span>`;
   document.getElementById('st')!.textContent = storage.mode === 'server' ? t.stServer : t.stBrowser;
   document.getElementById('b-h2')!.textContent = t.buildH2;
   document.getElementById('b-sub')!.textContent = t.buildSub;
   document.getElementById('b-base-lbl')!.textContent = t.buildBase;
   document.getElementById('b-auto-lbl')!.textContent = t.buildAuto;
   document.getElementById('b-cust-lbl')!.textContent = t.buildCustom;
-  document.getElementById('t-add')!.textContent = t.buildAdd;
+  document.getElementById('t-add')!.innerHTML = `${ICONS.plus}<span>${esc(t.buildAdd)}</span>`;
   document.getElementById('b-hint')!.textContent = t.buildHint;
-  document.getElementById('dv-flow')!.textContent = t.dvFlow;
-  document.getElementById('dv-pages')!.textContent = t.dvPages;
-  document.getElementById('t-copy')!.textContent = t.copyText;
-  document.getElementById('t-word')!.textContent = t.openWord;
-  document.getElementById('t-save')!.textContent = t.saveAsNew;
-  document.getElementById('sel-copy')!.textContent = t.copySel;
+  document.getElementById('dv-flow')!.innerHTML = `${ICONS.flow}<span>${esc(t.dvFlow)}</span>`;
+  document.getElementById('dv-pages')!.innerHTML = `${ICONS.pages}<span>${esc(t.dvPages)}</span>`;
+  document.getElementById('t-copy')!.innerHTML = `${ICONS.copy}<span>${esc(t.copyText)}</span>`;
+  document.getElementById('t-word')!.innerHTML = `${ICONS.word}<span>${esc(t.openWord)}</span>`;
+  document.getElementById('t-save')!.innerHTML = `${ICONS.plus}<span>${esc(t.saveAsNew)}</span>`;
+  document.getElementById('sel-copy')!.innerHTML = `${ICONS.copy}<span>${esc(t.copySel)}</span>`;
   document.getElementById('ed-l-title')!.textContent = t.lTitle;
   document.getElementById('ed-l-date')!.textContent = t.lDate;
   document.getElementById('ed-l-status')!.textContent = t.status;
@@ -315,21 +321,37 @@ function renderStaticTexts(): void {
   document.getElementById('sp-h')!.textContent = t.spNew;
   document.getElementById('sp-l-ru')!.textContent = t.spNameRu;
   document.getElementById('sp-l-en')!.textContent = t.spNameEn;
-  document.getElementById('sp-l-icon')!.textContent = t.spIcon;
   document.getElementById('sp-l-fields')!.textContent = t.spFields;
   document.getElementById('sp-save')!.textContent = t.save;
   document.getElementById('sp-cancel')!.textContent = t.cancel;
   (document.getElementById('cmd-in') as HTMLInputElement).placeholder = t.cmdPh;
 
   const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
-  document.getElementById('theme-btn')!.textContent = isDark ? t.themeLight : t.themeDark;
+  document.getElementById('theme-btn')!.innerHTML = isDark
+    ? `${ICONS.sun}<span>${esc(t.themeLight)}</span>`
+    : `${ICONS.moon}<span>${esc(t.themeDark)}</span>`;
+}
 
-  const curPal = document.documentElement.getAttribute('data-palette') || 'yellow';
-  document.querySelectorAll<HTMLButtonElement>('#pal button[data-p]').forEach((b) => {
-    const pid = b.dataset.p as keyof typeof t.palNames;
-    b.title = t.palNames[pid] || pid;
-    b.setAttribute('aria-pressed', String(pid === curPal));
-  });
+function renderHero(): void {
+  const sp = currentSpace();
+  const t = T();
+  const spDocs = docs.filter((d) => d.space_id === sp.id);
+  const w = spDocs.filter((d) => d.status === 'win').length;
+  const l = spDocs.filter((d) => d.status === 'lose').length;
+  const pct = w + l ? Math.round((w * 100) / (w + l)) : null;
+
+  document.getElementById('hero')!.innerHTML = `
+    ${HERO_PATTERN_SVG}
+    <div class="hero-body">
+      <div class="hero-kicker">${spaceIconSvg(sp.id)}<span>${esc(t.heroKicker)}</span></div>
+      <h2 class="hero-title">${esc(spaceName(sp))}</h2>
+      <div class="hero-meta">
+        <span><strong>${esc(t.heroDocs(spDocs.length))}</strong></span>
+        ${pct !== null ? `<span>${esc(t.heroWinRate(pct))}</span>` : ''}
+        <span>${esc(t.heroOffline)}</span>
+      </div>
+    </div>
+  `;
 }
 
 function renderSidebar(): void {
@@ -338,7 +360,9 @@ function renderSidebar(): void {
     .map((sp) => {
       const count = docs.filter((d) => d.space_id === sp.id).length;
       return `<button type="button" class="sb-btn" data-sp="${esc(sp.id)}"${sp.id === activeSpaceId ? ' aria-current="true"' : ''}>
-        <span>${esc(sp.icon)} ${esc(spaceName(sp))}</span><small>${count}</small></button>`;
+        <span class="sb-l">${spaceIconSvg(sp.id)}<span>${esc(spaceName(sp))}</span></span>
+        <span class="sb-cnt">${count}</span>
+      </button>`;
     })
     .join('');
 
@@ -348,11 +372,13 @@ function renderSidebar(): void {
     ? spViews
         .map(
           (v) => `<div style="display:flex;gap:2px;align-items:center">
-        <button type="button" class="sb-btn" data-vw="${esc(v.id)}"${v.id === activeViewId ? ' aria-current="true"' : ''}><span>🔖 ${esc(v.name)}</span></button>
+        <button type="button" class="sb-btn" data-vw="${esc(v.id)}"${v.id === activeViewId ? ' aria-current="true"' : ''}>
+          <span class="sb-l">${ICONS.bookmark}<span>${esc(v.name)}</span></span>
+        </button>
         <button type="button" class="sb-del" data-vw-del="${esc(v.id)}" title="${esc(T().del)}">×</button></div>`,
         )
         .join('')
-    : `<p class="note">${esc(T().noViews)}</p>`;
+    : `<p class="note" style="padding:0 6px">${esc(T().noViews)}</p>`;
 }
 
 function renderFilters(): void {
@@ -387,12 +413,12 @@ function renderFilters(): void {
     <label>${esc(t.searchCode)}<input id="f-num" type="search" value="${esc(filters.num)}" placeholder="${esc(t.searchCodePh)}"></label>
     <label>${esc(t.searchText)}<input id="f-q" type="search" value="${esc(filters.q)}" placeholder="${esc(t.searchTextPh)}"></label>
     ${dynSelects}
-    <div><div style="font-size:12px;color:var(--mute);margin-bottom:4px">${esc(t.status)}</div>
+    <div><div style="font-size:12px;font-weight:500;color:var(--mute);margin-bottom:5px">${esc(t.status)}</div>
       <div class="chips" id="f-st">${statuses.map(([k, lbl]) => `<button type="button" data-st="${k}" aria-pressed="${filters.status === k}">${esc(lbl)}</button>`).join('')}</div>
     </div>
     ${
       allTags.length
-        ? `<div><div style="font-size:12px;color:var(--mute);margin-bottom:4px">${esc(fieldLabel(tagFields[0]))}</div>
+        ? `<div><div style="font-size:12px;font-weight:500;color:var(--mute);margin-bottom:5px">${esc(fieldLabel(tagFields[0]))}</div>
       <div class="chips" id="f-tags">${allTags.map((tg) => `<button type="button" data-tg="${esc(tg)}" aria-pressed="${filters.tags.includes(tg)}">${esc(tg)}</button>`).join('')}</div></div>`
         : ''
     }
@@ -400,7 +426,7 @@ function renderFilters(): void {
       <label>${esc(t.fromDate)}<input id="f-from" type="date" value="${esc(filters.from)}"></label>
       <label>${esc(t.toDate)}<input id="f-to" type="date" value="${esc(filters.to)}"></label>
     </div>
-    <button type="button" id="f-reset">${esc(t.resetFilters)}</button>
+    <button type="button" class="ghost" id="f-reset">${esc(t.resetFilters)}</button>
   `;
 }
 
@@ -427,21 +453,21 @@ function renderListAndDet(): void {
           return `<button type="button" class="card" data-id="${esc(d.id)}"${d.id === selectedDocId ? ' aria-current="true"' : ''}>
             <b>${esc(d.title)}</b>
             <small>${esc(preview || '—')} · ${fmtDate(d.date)}</small>
-            <span><span class="badge b-${d.status}">${esc(statusLabel(sp, d.status))}</span></span>
+            <span class="badge b-${d.status}">${esc(statusLabel(sp, d.status))}</span>
           </button>`;
         })
         .join('')
-    : `<div class="empty">${esc(t.emptyList)}</div>`;
+    : `<div class="empty">${EMPTY_SEARCH_SVG}<span>${esc(t.emptyList)}</span></div>`;
 
   const det = document.getElementById('det')!;
   const cur = list.find((d) => d.id === selectedDocId);
   if (!cur) {
-    det.innerHTML = `<div class="empty">${esc(t.emptyDet)}</div>`;
+    det.innerHTML = `<div class="empty">${EMPTY_DOC_SVG}<span>${esc(t.emptyDet)}</span></div>`;
     return;
   }
 
   const metaHtml = [
-    `<div class="meta-item">${esc(t.lDate)}<span>${fmtDate(cur.date)}</span></div>`,
+    `<div>${esc(t.lDate)}<span>${fmtDate(cur.date)}</span></div>`,
     ...sp.fields.map((f) => {
       const raw = cur.fields[f.key];
       const val = Array.isArray(raw) ? raw.join(', ') : String(raw || '—');
@@ -452,20 +478,20 @@ function renderListAndDet(): void {
   const bodyHtml = esc(cur.body).replace(PH, '<mark>{$1}</mark>');
   det.innerHTML = `
     <h2>${esc(cur.title)}</h2>
-    <div class="chips" style="margin-bottom:12px">
+    <div class="chips" style="margin-bottom:14px">
       ${(['win', 'lose', 'wait'] as StatusCode[])
         .map((s) => `<button type="button" data-qst="${s}" aria-pressed="${cur.status === s}">${esc(statusLabel(sp, s))}</button>`)
         .join('')}
     </div>
     <div class="meta">${metaHtml}</div>
-    ${cur.notes ? `<p style="margin:0 0 12px"><b>${esc(t.notes)}</b> ${esc(cur.notes)}</p>` : ''}
+    ${cur.notes ? `<p style="margin:0 0 12px;font-size:13.5px"><b>${esc(t.notes)}</b> ${esc(cur.notes)}</p>` : ''}
     <div class="txt">${bodyHtml}</div>
     <div class="acts">
-      <button type="button" class="pri" data-a="copy">${esc(t.copyText)}</button>
-      <button type="button" data-a="word">${esc(t.openWord)}</button>
-      <button type="button" data-a="use">${esc(t.useAsTpl)}</button>
-      <button type="button" data-a="edit">${esc(t.edit)}</button>
-      <button type="button" data-a="del">${esc(t.del)}</button>
+      <button type="button" class="pri" data-a="copy">${ICONS.copy}<span>${esc(t.copyText)}</span></button>
+      <button type="button" data-a="word">${ICONS.word}<span>${esc(t.openWord)}</span></button>
+      <button type="button" data-a="use">${ICONS.build}<span>${esc(t.useAsTpl)}</span></button>
+      <button type="button" data-a="edit">${ICONS.edit}<span>${esc(t.edit)}</span></button>
+      <button type="button" class="ghost" data-a="del">${ICONS.trash}<span>${esc(t.del)}</span></button>
     </div>
   `;
 }
@@ -480,7 +506,7 @@ function detectAutoFields(doc: DocumentItem): AutoField[] {
       const n = (doc.body.match(re) || []).length;
       if (n > 0) out.push({ key, label, re, orig, n, value: '' });
     } catch {
-      // ignore invalid regex
+      // ignore
     }
   };
 
@@ -623,7 +649,7 @@ function renderBuildOut(): void {
     lastMarks = [];
     curMark = -1;
     out.classList.remove('paged');
-    out.innerHTML = `<div class="empty">${esc(T().emptyDet)}</div>`;
+    out.innerHTML = `<div class="empty">${EMPTY_DOC_SVG}<span>${esc(T().emptyDet)}</span></div>`;
     return;
   }
   lastMarks = c.ordered;
@@ -631,7 +657,7 @@ function renderBuildOut(): void {
   const doneCnt = lastMarks.filter((m) => m.done).length;
   document.getElementById('t-stat')!.textContent = T().chStat(doneCnt, lastMarks.length);
   document.getElementById('t-pos')!.textContent = lastMarks.length ? `${curMark >= 0 ? curMark + 1 : 0} / ${lastMarks.length}` : '0 / 0';
-  document.getElementById('t-list-btn')!.textContent = T().chListBtn(lastMarks.length);
+  document.getElementById('t-list-btn')!.innerHTML = `${ICONS.list}<span>${esc(T().chListBtn(lastMarks.length))}</span>`;
   (document.getElementById('t-prev') as HTMLButtonElement).disabled = !lastMarks.length;
   (document.getElementById('t-next') as HTMLButtonElement).disabled = !lastMarks.length;
 
@@ -695,16 +721,24 @@ function renderStats(): void {
   const l = spDocs.filter((d) => d.status === 'lose').length;
   const p = spDocs.length - w - l;
   const pct = w + l ? Math.round((w * 100) / (w + l)) : 0;
+  const pctLabel = w + l ? `${pct}%` : '—';
 
-  document.getElementById('s-title')!.textContent = w + l ? T().statsPct(pct) : T().statsH2;
-  document.getElementById('kpi')!.innerHTML = [
-    [T().kpiTotal, spDocs.length, false],
-    [statusLabel(sp, 'win'), w, true],
-    [statusLabel(sp, 'lose'), l, false],
-    [statusLabel(sp, 'wait'), p, false],
-  ]
-    .map(([k, v, hi]) => `<div${hi ? ' class="hi"' : ''}><b>${v}</b>${esc(k)}</div>`)
-    .join('');
+  document.getElementById('stats-top')!.innerHTML = `
+    ${donutChartSvg(w, l, p, pctLabel)}
+    <div style="width:100%">
+      <h2 style="font-family:var(--font-serif);font-size:24px;margin-bottom:12px">${esc(w + l ? T().statsPct(pct) : T().statsH2)}</h2>
+      <div class="kpi">
+        ${[
+          [T().kpiTotal, spDocs.length, false],
+          [statusLabel(sp, 'win'), w, true],
+          [statusLabel(sp, 'lose'), l, false],
+          [statusLabel(sp, 'wait'), p, false],
+        ]
+          .map(([k, v, hi]) => `<div${hi ? ' class="hi"' : ''}><b>${v}</b><span>${esc(k)}</span></div>`)
+          .join('')}
+      </div>
+    </div>
+  `;
 
   const groupFields = sp.fields.filter((f) => f.filterable && f.type !== 'tags').slice(0, 2);
   document.getElementById('s-bars')!.innerHTML = groupFields
@@ -726,13 +760,14 @@ function renderStats(): void {
           return `<div class="br"><span>${esc(g)} <small style="color:var(--mute)">(${s.n})</small></span><i><s style="width:${r}%"></s></i><em>${s.w + s.l ? r + '%' : '—'}</em></div>`;
         })
         .join('');
-      return `<div><h3 style="margin-bottom:8px">${esc(T().byField(fieldLabel(f)))}</h3>${rows || `<p class="note">${esc(T().noData)}</p>`}</div>`;
+      return `<div class="bar-card"><h3>${esc(T().byField(fieldLabel(f)))}</h3>${rows || `<p class="note">${esc(T().noData)}</p>`}</div>`;
     })
     .join('');
 }
 
 function renderAll(): void {
   renderStaticTexts();
+  renderHero();
   renderSidebar();
   renderFilters();
   renderListAndDet();
@@ -792,7 +827,7 @@ function renderCmdResults(q: string): void {
   for (const sp of spaces) {
     if (!query || spaceName(sp).toLowerCase().includes(query)) {
       items.push({
-        label: `${sp.icon} ${spaceName(sp)}`,
+        label: spaceName(sp),
         meta: t.spacesTitle,
         action: () => {
           activeSpaceId = sp.id;
@@ -882,21 +917,6 @@ function wireEvents(): void {
   document.getElementById('cmd-btn')!.onclick = openCmdPalette;
   document.getElementById('add-doc')!.onclick = () => openDocEditor(null);
 
-  document.getElementById('pal')!.onclick = (e) => {
-    const b = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-p]');
-    if (!b) return;
-    const p = b.dataset.p!;
-    if (p === 'yellow') document.documentElement.removeAttribute('data-palette');
-    else document.documentElement.setAttribute('data-palette', p);
-    try {
-      localStorage.setItem('dv-palette', p);
-    } catch {
-      // ignore
-    }
-    renderStaticTexts();
-  };
-
-  // Sidebar spaces & views
   document.getElementById('sb-spaces')!.onclick = (e) => {
     const b = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-sp]');
     if (!b) return;
@@ -950,7 +970,6 @@ function wireEvents(): void {
     toast(T().saved);
   };
 
-  // Filters delegation
   const flt = document.getElementById('flt')!;
   flt.addEventListener('input', (e) => {
     const el = e.target as HTMLInputElement;
@@ -992,7 +1011,6 @@ function wireEvents(): void {
     }
   });
 
-  // List & Detail
   document.getElementById('list')!.onclick = (e) => {
     const card = (e.target as HTMLElement).closest<HTMLButtonElement>('.card');
     if (!card) return;
@@ -1008,6 +1026,7 @@ function wireEvents(): void {
       const updated = { ...cur, status: btn.dataset.qst as StatusCode };
       await storage.saveDocument(updated, false);
       docs = await storage.listDocuments();
+      renderHero();
       renderListAndDet();
       renderStats();
       return;
@@ -1036,7 +1055,6 @@ function wireEvents(): void {
     }
   };
 
-  // Builder events
   document.getElementById('t-base')!.onchange = () => renderBuilderFields();
   document.getElementById('t-fields')!.oninput = (e) => {
     const inp = e.target as HTMLInputElement;
@@ -1109,7 +1127,6 @@ function wireEvents(): void {
     openDocEditor({ ...base, id: '', title: `${base.title} (new)`, date: today(), status: 'wait', body: getBuiltPlainText(), notes: '' });
   };
 
-  // Document Editor submit
   document.getElementById('ed-form')!.onsubmit = async (e) => {
     e.preventDefault();
     const fieldsObj: Record<string, string | string[]> = {};
@@ -1145,7 +1162,6 @@ function wireEvents(): void {
   };
   document.getElementById('ed-cancel')!.onclick = () => (document.getElementById('ed-dlg') as HTMLDialogElement).close();
 
-  // New Space dialog
   document.getElementById('add-space')!.onclick = () => (document.getElementById('sp-dlg') as HTMLDialogElement).showModal();
   document.getElementById('sp-cancel')!.onclick = () => (document.getElementById('sp-dlg') as HTMLDialogElement).close();
   document.getElementById('sp-form')!.onsubmit = async (e) => {
@@ -1158,7 +1174,7 @@ function wireEvents(): void {
       id: uid(),
       name_ru: (document.getElementById('sp-ru') as HTMLInputElement).value.trim(),
       name_en: (document.getElementById('sp-en') as HTMLInputElement).value.trim(),
-      icon: (document.getElementById('sp-icon') as HTMLInputElement).value.trim() || '📁',
+      icon: 'folder',
       fields: rawFields.map((name, i) => ({
         key: `f${i + 1}`,
         label_ru: name,
@@ -1178,7 +1194,6 @@ function wireEvents(): void {
     toast(T().saved);
   };
 
-  // Command Palette
   document.getElementById('cmd-in')!.oninput = (e) => renderCmdResults((e.target as HTMLInputElement).value);
   document.addEventListener('keydown', (e) => {
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
@@ -1187,7 +1202,6 @@ function wireEvents(): void {
     }
   });
 
-  // Floating selection copy in #det and #t-out
   const selBtn = document.getElementById('sel-copy')!;
   let lastSel = '';
   const hideSel = () => {
