@@ -3,12 +3,15 @@ import './phase2.css';
 import { computeWordDiff } from './diff';
 import { getInitialLang, I18N } from './i18n';
 import {
+  BUILDER_HEADER_SVG,
+  DETAIL_CORNER_SVG,
   donutChartSvg,
   EMPTY_DOC_SVG,
   EMPTY_SEARCH_SVG,
-  HERO_PATTERN_SVG,
+  heroArtSvg,
   ICONS,
   LOGO_SVG,
+  monthlyTrendSvg,
   spaceIconSvg,
 } from './icons';
 import { createStorage, type StorageAdapter } from './storage/adapter';
@@ -233,6 +236,7 @@ function mountShell(): void {
 
         <section class="view" id="v-build" hidden>
           <div class="build-panel">
+            ${BUILDER_HEADER_SVG}
             <h2 id="b-h2"></h2>
             <p class="note" id="b-sub"></p>
             <label class="fl" style="margin-top:12px"><span id="b-base-lbl"></span><select id="t-base"></select></label>
@@ -273,6 +277,7 @@ function mountShell(): void {
 
         <section class="view" id="v-stats" hidden>
           <div class="stats-top" id="stats-top"></div>
+          <div id="s-trend"></div>
           <div class="bars" id="s-bars"></div>
         </section>
       </main>
@@ -418,11 +423,20 @@ function renderHero(): void {
   const l = spDocs.filter((d) => d.status === 'lose').length;
   const pct = w + l ? Math.round((w * 100) / (w + l)) : null;
 
+  const kickerIcon = activeTab === 'build' ? ICONS.build : activeTab === 'stats' ? ICONS.stats : spaceIconSvg(sp.id);
+  const kickerText = activeTab === 'build' ? t.heroKickerBuild : activeTab === 'stats' ? t.heroKickerStats : t.heroKicker;
+  const titleText =
+    activeTab === 'build'
+      ? `${t.navBuild} · ${spaceName(sp)}`
+      : activeTab === 'stats'
+        ? `${t.navStats} · ${spaceName(sp)}`
+        : spaceName(sp);
+
   document.getElementById('hero')!.innerHTML = `
-    ${HERO_PATTERN_SVG}
+    ${heroArtSvg(activeTab)}
     <div class="hero-body">
-      <div class="hero-kicker">${spaceIconSvg(sp.id)}<span>${esc(t.heroKicker)}</span></div>
-      <h2 class="hero-title">${esc(spaceName(sp))}</h2>
+      <div class="hero-kicker">${kickerIcon}<span>${esc(kickerText)}</span></div>
+      <h2 class="hero-title">${esc(titleText)}</h2>
       <div class="hero-meta">
         <span><strong>${esc(t.heroDocs(spDocs.length))}</strong></span>
         ${pct !== null ? `<span>${esc(t.heroWinRate(pct))}</span>` : ''}
@@ -573,6 +587,7 @@ function renderListAndDet(): void {
     .replace(PH, '<mark>{$1}</mark>');
 
   det.innerHTML = `
+    ${DETAIL_CORNER_SVG}
     <h2>${esc(cur.title)}</h2>
     <div class="chips" style="margin-bottom:14px">
       ${(['win', 'lose', 'wait'] as StatusCode[])
@@ -972,6 +987,25 @@ function renderStats(): void {
     </div>
   `;
 
+  const byMonth = new Map<string, { total: number; win: number }>();
+  spDocs.forEach((d) => {
+    const ym = (d.date || '').slice(0, 7);
+    if (!/^\d{4}-\d{2}$/.test(ym)) return;
+    const cur = byMonth.get(ym) || { total: 0, win: 0 };
+    cur.total++;
+    if (d.status === 'win') cur.win++;
+    byMonth.set(ym, cur);
+  });
+  const buckets = [...byMonth.entries()]
+    .sort((a, b) => a[0].localeCompare(b[0]))
+    .slice(-8)
+    .map(([ym, v]) => ({ label: `${ym.slice(5, 7)}.${ym.slice(2, 4)}`, total: v.total, win: v.win }));
+
+  const trendEl = document.getElementById('s-trend')!;
+  trendEl.innerHTML = buckets.length
+    ? `<div class="trend-card"><h3><span>${esc(T().trendTitle)}</span><small>${esc(T().trendLegend)}</small></h3>${monthlyTrendSvg(buckets)}</div>`
+    : '';
+
   const groupFields = sp.fields.filter((f) => f.filterable && f.type !== 'tags').slice(0, 2);
   document.getElementById('s-bars')!.innerHTML = groupFields
     .map((f) => {
@@ -1016,6 +1050,7 @@ function switchTab(tab: 'docs' | 'build' | 'stats'): void {
     if (t === tab) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');
   });
+  if (spaces.length) renderHero();
 }
 
 function insertAtCursor(ta: HTMLTextAreaElement, text: string): void {

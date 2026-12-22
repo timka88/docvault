@@ -9,31 +9,126 @@ export const LOGO_SVG = `
   <circle cx="15" cy="14" r="2" fill="var(--acc)"/>
 </svg>`;
 
-export const HERO_PATTERN_SVG = `
-<svg class="hero-art" viewBox="0 0 420 120" fill="none" aria-hidden="true" preserveAspectRatio="xMaxYMid slice">
+// Unique Hero Vector Art for each section (Documents / Builder / Analytics)
+export function heroArtSvg(tab: 'docs' | 'build' | 'stats'): string {
+  if (tab === 'build') {
+    // Architectural Blueprint & Variable Substitution Motif
+    return `
+<svg class="hero-art" viewBox="0 0 460 124" fill="none" aria-hidden="true" preserveAspectRatio="xMaxYMid slice">
+  <defs>
+    <pattern id="dv-dots" width="16" height="16" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1" fill="var(--line-strong)" opacity="0.55"/>
+    </pattern>
+    <linearGradient id="dv-fade-b" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="var(--surface)" stop-opacity="1"/>
+      <stop offset="40%" stop-color="var(--surface)" stop-opacity="0.12"/>
+      <stop offset="100%" stop-color="var(--surface)" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect width="460" height="124" fill="url(#dv-dots)"/>
+  <!-- Left variable pill -->
+  <rect x="206" y="24" width="74" height="26" rx="7" fill="var(--pan)" stroke="var(--acc)" stroke-width="1.3" stroke-dasharray="4 3"/>
+  <text x="243" y="41" text-anchor="middle" fill="var(--acc)" font-family="ui-monospace, monospace" font-size="11" font-weight="600">{field}</text>
+  <!-- Connector spline -->
+  <path d="M280 37 C304 37, 304 62, 328 62" stroke="var(--acc)" stroke-width="1.5" stroke-dasharray="3 3"/>
+  <circle cx="328" cy="62" r="3.5" fill="var(--acc)"/>
+  <!-- Conditional checkbox card -->
+  <rect x="218" y="68" width="84" height="32" rx="8" fill="var(--surface)" stroke="var(--line-strong)" stroke-width="1.2"/>
+  <rect x="228" y="77" width="14" height="14" rx="4" fill="var(--acc)"/>
+  <path d="M231.5 84L234 86.5L238.5 81.5" stroke="var(--acc-ink)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <line x1="250" y1="81" x2="290" y2="81" stroke="var(--ink)" stroke-width="1.8" stroke-linecap="round" opacity="0.4"/>
+  <line x1="250" y1="89" x2="278" y2="89" stroke="var(--mute)" stroke-width="1.4" stroke-linecap="round" opacity="0.35"/>
+  <!-- Output composed sheet -->
+  <rect x="336" y="16" width="102" height="98" rx="10" fill="var(--surface)" stroke="var(--line-strong)" stroke-width="1.3"/>
+  <line x1="352" y1="36" x2="414" y2="36" stroke="var(--ink)" stroke-width="2" stroke-linecap="round" opacity="0.28"/>
+  <rect x="352" y="48" width="54" height="13" rx="4" fill="var(--acc-soft)" stroke="var(--acc)" stroke-width="1"/>
+  <line x1="352" y1="72" x2="422" y2="72" stroke="var(--mute)" stroke-width="1.5" stroke-linecap="round" opacity="0.35"/>
+  <line x1="352" y1="84" x2="404" y2="84" stroke="var(--mute)" stroke-width="1.5" stroke-linecap="round" opacity="0.28"/>
+  <rect x="352" y="94" width="38" height="10" rx="3" fill="var(--win-soft)"/>
+  <rect width="460" height="124" fill="url(#dv-fade-b)"/>
+</svg>`;
+  }
+
+  if (tab === 'stats') {
+    // Editorial Data Telemetry & Trend Curve Motif
+    return `
+<svg class="hero-art" viewBox="0 0 460 124" fill="none" aria-hidden="true" preserveAspectRatio="xMaxYMid slice">
+  <defs>
+    <linearGradient id="dv-area" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="var(--acc)" stop-opacity="0.24"/>
+      <stop offset="100%" stop-color="var(--acc)" stop-opacity="0.01"/>
+    </linearGradient>
+    <linearGradient id="dv-fade-s" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="var(--surface)" stop-opacity="1"/>
+      <stop offset="38%" stop-color="var(--surface)" stop-opacity="0.1"/>
+      <stop offset="100%" stop-color="var(--surface)" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <!-- Horizontal axis guide lines -->
+  <line x1="180" y1="28" x2="450" y2="28" stroke="var(--line)" stroke-width="1" stroke-dasharray="3 4"/>
+  <line x1="180" y1="62" x2="450" y2="62" stroke="var(--line)" stroke-width="1" stroke-dasharray="3 4"/>
+  <line x1="180" y1="96" x2="450" y2="96" stroke="var(--line)" stroke-width="1"/>
+  <!-- Subtle background bars -->
+  <rect x="218" y="68" width="16" height="28" rx="4" fill="var(--pan)" stroke="var(--line)" stroke-width="1"/>
+  <rect x="256" y="54" width="16" height="42" rx="4" fill="var(--pan)" stroke="var(--line)" stroke-width="1"/>
+  <rect x="294" y="62" width="16" height="34" rx="4" fill="var(--pan)" stroke="var(--line)" stroke-width="1"/>
+  <rect x="332" y="40" width="16" height="56" rx="4" fill="var(--acc-soft)" stroke="var(--acc)" stroke-width="1"/>
+  <rect x="370" y="30" width="16" height="66" rx="4" fill="var(--win-soft)" stroke="var(--win)" stroke-width="1"/>
+  <rect x="408" y="22" width="16" height="74" rx="4" fill="var(--acc-soft)" stroke="var(--acc)" stroke-width="1"/>
+  <!-- Smooth trend curve -->
+  <path d="M196 86 C224 78, 240 52, 264 56 C288 60, 312 42, 340 38 C368 34, 388 22, 426 18 L426 96 L196 96 Z" fill="url(#dv-area)"/>
+  <path d="M196 86 C224 78, 240 52, 264 56 C288 60, 312 42, 340 38 C368 34, 388 22, 426 18" stroke="var(--acc)" stroke-width="2" stroke-linecap="round"/>
+  <circle cx="264" cy="56" r="3.5" fill="var(--surface)" stroke="var(--acc)" stroke-width="2"/>
+  <circle cx="340" cy="38" r="3.5" fill="var(--surface)" stroke="var(--acc)" stroke-width="2"/>
+  <circle cx="426" cy="18" r="4.5" fill="var(--acc)"/>
+  <rect width="460" height="124" fill="url(#dv-fade-s)"/>
+</svg>`;
+  }
+
+  // Default: Documents Archive & Editorial Folio Motif
+  return `
+<svg class="hero-art" viewBox="0 0 460 124" fill="none" aria-hidden="true" preserveAspectRatio="xMaxYMid slice">
   <defs>
     <pattern id="dv-grid" width="24" height="24" patternUnits="userSpaceOnUse">
       <path d="M 24 0 L 0 0 0 24" fill="none" stroke="var(--line)" stroke-width="0.75" opacity="0.55"/>
     </pattern>
-    <linearGradient id="dv-fade" x1="0" y1="0" x2="1" y2="0">
+    <linearGradient id="dv-fade-d" x1="0" y1="0" x2="1" y2="0">
       <stop offset="0%" stop-color="var(--surface)" stop-opacity="1"/>
-      <stop offset="45%" stop-color="var(--surface)" stop-opacity="0.15"/>
+      <stop offset="44%" stop-color="var(--surface)" stop-opacity="0.12"/>
       <stop offset="100%" stop-color="var(--surface)" stop-opacity="0"/>
     </linearGradient>
   </defs>
-  <rect width="420" height="120" fill="url(#dv-grid)"/>
-  <g opacity="0.9">
-    <rect x="242" y="18" width="94" height="110" rx="10" transform="rotate(-7 242 18)" fill="var(--pan)" stroke="var(--line)" stroke-width="1.2"/>
-    <rect x="276" y="14" width="102" height="114" rx="10" transform="rotate(3 276 14)" fill="var(--surface)" stroke="var(--line)" stroke-width="1.2"/>
-    <line x1="292" y1="38" x2="346" y2="41" stroke="var(--ink)" stroke-width="2" stroke-linecap="round" opacity="0.22"/>
-    <line x1="291" y1="52" x2="360" y2="56" stroke="var(--mute)" stroke-width="1.4" stroke-linecap="round" opacity="0.3"/>
-    <line x1="290" y1="64" x2="352" y2="67" stroke="var(--mute)" stroke-width="1.4" stroke-linecap="round" opacity="0.25"/>
-    <rect x="289" y="76" width="44" height="14" rx="4" transform="rotate(3 289 76)" fill="var(--acc-soft)" stroke="var(--acc)" stroke-width="1"/>
-    <circle cx="358" cy="34" r="5" fill="var(--acc)" opacity="0.85"/>
-    <circle cx="222" cy="84" r="28" stroke="var(--acc)" stroke-width="1" stroke-dasharray="3 4" opacity="0.45"/>
-    <circle cx="222" cy="84" r="4" fill="var(--acc)" opacity="0.65"/>
+  <rect width="460" height="124" fill="url(#dv-grid)"/>
+  <g opacity="0.92">
+    <rect x="266" y="20" width="96" height="110" rx="10" transform="rotate(-7 266 20)" fill="var(--pan)" stroke="var(--line)" stroke-width="1.2"/>
+    <rect x="304" y="14" width="106" height="114" rx="10" transform="rotate(3 304 14)" fill="var(--surface)" stroke="var(--line-strong)" stroke-width="1.2"/>
+    <line x1="320" y1="38" x2="378" y2="41" stroke="var(--ink)" stroke-width="2" stroke-linecap="round" opacity="0.25"/>
+    <line x1="319" y1="52" x2="392" y2="56" stroke="var(--mute)" stroke-width="1.4" stroke-linecap="round" opacity="0.32"/>
+    <line x1="318" y1="64" x2="384" y2="67" stroke="var(--mute)" stroke-width="1.4" stroke-linecap="round" opacity="0.26"/>
+    <rect x="317" y="76" width="48" height="14" rx="4" transform="rotate(3 317 76)" fill="var(--acc-soft)" stroke="var(--acc)" stroke-width="1"/>
+    <circle cx="390" cy="34" r="5" fill="var(--acc)" opacity="0.88"/>
+    <circle cx="242" cy="84" r="28" stroke="var(--acc)" stroke-width="1" stroke-dasharray="3 4" opacity="0.45"/>
+    <circle cx="242" cy="84" r="4" fill="var(--acc)" opacity="0.65"/>
   </g>
-  <rect width="420" height="120" fill="url(#dv-fade)"/>
+  <rect width="460" height="124" fill="url(#dv-fade-d)"/>
+</svg>`;
+}
+
+export const DETAIL_CORNER_SVG = `
+<svg class="sheet-corner" viewBox="0 0 88 88" width="84" height="84" fill="none" aria-hidden="true">
+  <path d="M88 0L88 88" stroke="var(--line)" stroke-width="1"/>
+  <circle cx="62" cy="26" r="18" stroke="var(--acc)" stroke-width="1" stroke-dasharray="3 3" opacity="0.45"/>
+  <circle cx="62" cy="26" r="10" stroke="var(--line-strong)" stroke-width="1" opacity="0.6"/>
+  <circle cx="62" cy="26" r="2.5" fill="var(--acc)" opacity="0.75"/>
+  <path d="M24 12H42M30 20H42" stroke="var(--line-strong)" stroke-width="1.2" stroke-linecap="round" opacity="0.55"/>
+</svg>`;
+
+export const BUILDER_HEADER_SVG = `
+<svg class="build-ornament" viewBox="0 0 360 18" fill="none" aria-hidden="true" preserveAspectRatio="none">
+  <line x1="0" y1="9" x2="360" y2="9" stroke="var(--line)" stroke-width="1" stroke-dasharray="4 4"/>
+  <circle cx="12" cy="9" r="3" fill="var(--acc)"/>
+  <rect x="44" y="5" width="28" height="8" rx="4" fill="var(--acc-soft)" stroke="var(--acc)" stroke-width="1"/>
+  <circle cx="348" cy="9" r="3" stroke="var(--acc)" stroke-width="1.4" fill="var(--surface)"/>
 </svg>`;
 
 export const EMPTY_SEARCH_SVG = `
@@ -118,5 +213,49 @@ export function donutChartSvg(win: number, lose: number, wait: number, pctLabel:
       <circle cx="55" cy="55" r="${r}" fill="none" stroke="var(--wait)" stroke-width="11" stroke-dasharray="${pLen} ${circ}" stroke-dashoffset="${-(wLen + lLen)}"/>
     </g>
     <text x="55" y="59" text-anchor="middle" fill="var(--ink)" font-size="18" font-weight="700">${pctLabel}</text>
+  </svg>`;
+}
+
+export function monthlyTrendSvg(buckets: Array<{ label: string; total: number; win: number }>): string {
+  if (!buckets.length) return '';
+  const w = 520;
+  const h = 136;
+  const padX = 28;
+  const padTop = 18;
+  const padBot = 28;
+  const maxVal = Math.max(1, ...buckets.map((b) => b.total));
+  const chartH = h - padTop - padBot;
+  const stepX = buckets.length > 1 ? (w - padX * 2) / (buckets.length - 1) : 0;
+
+  const pts = buckets.map((b, i) => {
+    const x = buckets.length === 1 ? w / 2 : padX + i * stepX;
+    const yTot = padTop + chartH - (b.total / maxVal) * chartH;
+    const yWin = padTop + chartH - (b.win / maxVal) * chartH;
+    return { ...b, x, yTot, yWin };
+  });
+
+  const barW = Math.min(28, Math.max(12, (w - padX * 2) / Math.max(4, buckets.length * 2.2)));
+  const bars = pts
+    .map(
+      (p) => `
+      <rect x="${(p.x - barW / 2).toFixed(1)}" y="${p.yTot.toFixed(1)}" width="${barW.toFixed(1)}" height="${(padTop + chartH - p.yTot).toFixed(1)}" rx="4" fill="var(--pan)" stroke="var(--line-strong)" stroke-width="1"/>
+      <rect x="${(p.x - barW / 2).toFixed(1)}" y="${p.yWin.toFixed(1)}" width="${barW.toFixed(1)}" height="${(padTop + chartH - p.yWin).toFixed(1)}" rx="4" fill="var(--win-soft)" stroke="var(--win)" stroke-width="1"/>
+      <text x="${p.x.toFixed(1)}" y="${h - 8}" text-anchor="middle" fill="var(--mute)" font-family="ui-monospace, monospace" font-size="10.5">${p.label}</text>
+    `,
+    )
+    .join('');
+
+  const linePath = pts.length > 1 ? `M ${pts.map((p) => `${p.x.toFixed(1)} ${p.yTot.toFixed(1)}`).join(' L ')}` : '';
+  const dots = pts
+    .map((p) => `<circle cx="${p.x.toFixed(1)}" cy="${p.yTot.toFixed(1)}" r="3.5" fill="var(--surface)" stroke="var(--acc)" stroke-width="2"/>`)
+    .join('');
+
+  return `<svg class="trend-svg" viewBox="0 0 ${w} ${h}" width="100%" height="${h}" aria-hidden="true">
+    <line x1="${padX}" y1="${padTop}" x2="${w - padX}" y2="${padTop}" stroke="var(--line)" stroke-dasharray="3 4"/>
+    <line x1="${padX}" y1="${padTop + chartH / 2}" x2="${w - padX}" y2="${padTop + chartH / 2}" stroke="var(--line)" stroke-dasharray="3 4"/>
+    <line x1="${padX}" y1="${padTop + chartH}" x2="${w - padX}" y2="${padTop + chartH}" stroke="var(--line)"/>
+    ${bars}
+    ${linePath ? `<path d="${linePath}" fill="none" stroke="var(--acc)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>` : ''}
+    ${dots}
   </svg>`;
 }
