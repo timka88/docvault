@@ -58,6 +58,17 @@ class Snippet(BaseModel):
     body: str = ""
 
 
+class AttachmentUpload(BaseModel):
+    name: str
+    mime: str = "application/octet-stream"
+    data_b64: str
+
+
+class ImportFileRequest(BaseModel):
+    filename: str
+    data_b64: str
+
+
 class ExportRequest(BaseModel):
     text: str
     filename: str = "document"

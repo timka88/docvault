@@ -1,6 +1,7 @@
 import './styles.css';
 import './phase2.css';
 import { computeWordDiff } from './diff';
+import { formatBytes, printStyledPdf } from './fileio';
 import { getInitialLang, I18N } from './i18n';
 import {
   detailCornerSvg,
@@ -15,7 +16,7 @@ import {
   spaceIconSvg,
 } from './icons';
 import { createStorage, type StorageAdapter } from './storage/adapter';
-import type { DocumentItem, FieldDef, FilterState, HistoryEntry, Lang, SavedView, Snippet, Space, StatusCode } from './types';
+import type { Attachment, DocumentItem, FieldDef, FilterState, HistoryEntry, Lang, SavedView, Snippet, Space, StatusCode } from './types';
 
 interface AutoField {
   key: string;
@@ -192,6 +193,7 @@ function mountShell(): void {
         <button type="button" class="cmd-pill" id="cmd-btn"></button>
         <button type="button" class="icon-btn" id="lang-btn"></button>
         <button type="button" class="icon-btn" id="theme-btn"></button>
+        <button type="button" class="icon-btn" id="import-btn"></button>
         <button type="button" class="pri" id="add-doc"></button>
       </div>
     </div></header>
@@ -269,6 +271,7 @@ function mountShell(): void {
             <div class="acts">
               <button type="button" class="pri" id="t-copy"></button>
               <button type="button" id="t-word"></button>
+              <button type="button" id="t-pdf"></button>
               <button type="button" id="t-save"></button>
             </div>
           </div>
@@ -278,6 +281,7 @@ function mountShell(): void {
           <div class="stats-top" id="stats-top"></div>
           <div id="s-trend"></div>
           <div class="bars" id="s-bars"></div>
+          <div id="s-corr"></div>
         </section>
       </main>
     </div>
@@ -348,6 +352,9 @@ function mountShell(): void {
 
     <div id="toast" role="status"></div>
     <button type="button" id="sel-copy"></button>
+    <input type="file" id="import-input" accept=".docx,.pdf,.txt,.md,.csv,.json" hidden>
+    <input type="file" id="att-input" hidden>
+    <div class="drop-overlay" id="drop-overlay"><div class="drop-overlay-inner">${ICONS.upload}<span id="drop-msg"></span></div></div>
   `;
 }
 
@@ -360,6 +367,8 @@ function renderStaticTexts(): void {
   document.getElementById('nav-stats')!.innerHTML = `${ICONS.stats}<span>${esc(t.navStats)}</span>`;
   document.getElementById('cmd-btn')!.innerHTML = `${ICONS.search}<span>${esc(t.cmdHint)}</span><kbd>⌘K</kbd>`;
   document.getElementById('lang-btn')!.textContent = lang === 'ru' ? 'EN' : 'RU';
+  document.getElementById('import-btn')!.innerHTML = `${ICONS.upload}<span>${esc(t.importBtn)}</span>`;
+  document.getElementById('drop-msg')!.textContent = t.importDrop;
   document.getElementById('add-doc')!.innerHTML = `${ICONS.plus}<span>${esc(t.newDoc)}</span>`;
   document.getElementById('sb-spaces-title')!.textContent = t.spacesTitle;
   document.getElementById('add-space')!.innerHTML = `${ICONS.plus}<span>${esc(t.newSpace)}</span>`;
@@ -381,6 +390,7 @@ function renderStaticTexts(): void {
   document.getElementById('dv-pages')!.innerHTML = `${ICONS.pages}<span>${esc(t.dvPages)}</span>`;
   document.getElementById('t-copy')!.innerHTML = `${ICONS.copy}<span>${esc(t.copyText)}</span>`;
   document.getElementById('t-word')!.innerHTML = `${ICONS.word}<span>${esc(t.openWord)}</span>`;
+  document.getElementById('t-pdf')!.innerHTML = `${ICONS.printer}<span>${esc(t.printPdf)}</span>`;
   document.getElementById('t-save')!.innerHTML = `${ICONS.plus}<span>${esc(t.saveAsNew)}</span>`;
   document.getElementById('sel-copy')!.innerHTML = `${ICONS.copy}<span>${esc(t.copySel)}</span>`;
   document.getElementById('ed-l-title')!.textContent = t.lTitle;
@@ -601,12 +611,67 @@ function renderListAndDet(): void {
     <div class="acts">
       <button type="button" class="pri" data-a="copy">${ICONS.copy}<span>${esc(t.copyText)}</span></button>
       <button type="button" data-a="word">${ICONS.word}<span>${esc(t.openWord)}</span></button>
+      <button type="button" data-a="pdf">${ICONS.printer}<span>${esc(t.printPdf)}</span></button>
       <button type="button" data-a="use">${ICONS.build}<span>${esc(t.useAsTpl)}</span></button>
       <button type="button" data-a="edit">${ICONS.edit}<span>${esc(t.edit)}</span></button>
       <button type="button" data-a="history">${ICONS.history}<span>${esc(t.historyBtn)}</span></button>
       <button type="button" class="ghost" data-a="del">${ICONS.trash}<span>${esc(t.del)}</span></button>
     </div>
+    <div class="att-sec">
+      <div class="att-head">
+        <span>${ICONS.paperclip}${esc(t.attTitle)}</span>
+        <button type="button" data-a="attach">${ICONS.plus}<span>${esc(t.attAdd)}</span></button>
+      </div>
+      <div class="att-list" id="att-list"></div>
+    </div>
   `;
+  void renderAttachments(cur.id);
+}
+
+let currentAttachments: Attachment[] = [];
+async function renderAttachments(docId: string): Promise<void> {
+  const box = document.getElementById('att-list');
+  if (!box) return;
+  currentAttachments = await storage.listAttachments(docId);
+  if (selectedDocId !== docId) return;
+  box.innerHTML = currentAttachments.length
+    ? currentAttachments
+        .map(
+          (a) => `<div class="att-row">
+            <div class="att-info"><b>${esc(a.name)}</b><small>${esc(formatBytes(a.size))}</small></div>
+            <div class="att-acts">
+              <button type="button" data-att-dl="${esc(a.id)}" title="Download">${ICONS.download}</button>
+              <button type="button" class="ghost" data-att-del="${esc(a.id)}" title="${esc(T().del)}">×</button>
+            </div>
+          </div>`,
+        )
+        .join('')
+    : `<p class="note" style="margin:0">${esc(T().attEmpty)}</p>`;
+}
+
+async function handleImportFile(file: File): Promise<void> {
+  const t = T();
+  try {
+    const { title, body } = await storage.importFile(file);
+    openDocEditor({
+      id: '',
+      space_id: activeSpaceId,
+      title,
+      date: today(),
+      status: 'wait',
+      fields: {},
+      notes: '',
+      body,
+    });
+    toast(t.importDone(file.name));
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : '';
+    if (msg.includes('UNSUPPORTED_BROWSER:.pdf')) {
+      toast(t.importPdfLocal);
+    } else {
+      toast(t.importErr);
+    }
+  }
 }
 
 // --- Template Builder 2.0 (Conditional Blocks + Auto-Fields + Telegram Navigator + Pages) ---
@@ -1030,6 +1095,57 @@ function renderStats(): void {
       return `<div class="bar-card"><h3>${esc(T().byField(fieldLabel(f)))}</h3>${rows || `<p class="note">${esc(T().noData)}</p>`}</div>`;
     })
     .join('');
+
+  // F12 Correlation Analytics: win-rate lift per tag / field value vs space baseline
+  const closed = spDocs.filter((d) => d.status === 'win' || d.status === 'lose');
+  const corrBox = document.getElementById('s-corr')!;
+  if (!closed.length) {
+    corrBox.innerHTML = `<div class="corr-card"><h3><span>${esc(T().corrTitle)}</span><small>${esc(T().corrLegend)}</small></h3><p class="note">${esc(T().corrEmpty)}</p></div>`;
+  } else {
+    const baseRate = (closed.filter((d) => d.status === 'win').length * 100) / closed.length;
+    const factors = new Map<string, { label: string; w: number; n: number }>();
+    for (const d of closed) {
+      for (const f of sp.fields) {
+        if (!f.filterable && f.type !== 'tags') continue;
+        const raw = d.fields[f.key];
+        const vals = Array.isArray(raw) ? raw : raw ? [String(raw)] : [];
+        for (const v of vals) {
+          const key = `${f.key}:${v}`;
+          const cur = factors.get(key) || { label: `${fieldLabel(f)}: ${v}`, w: 0, n: 0 };
+          cur.n++;
+          if (d.status === 'win') cur.w++;
+          factors.set(key, cur);
+        }
+      }
+    }
+    const ranked = [...factors.values()]
+      .map((x) => {
+        const rate = Math.round((x.w * 100) / x.n);
+        const delta = Math.round(rate - baseRate);
+        return { ...x, rate, delta };
+      })
+      .sort((a, b) => b.delta - a.delta || b.n - a.n)
+      .slice(0, 8);
+
+    corrBox.innerHTML = `<div class="corr-card">
+      <h3><span>${esc(T().corrTitle)}</span><small>${esc(T().corrLegend)}</small></h3>
+      ${
+        ranked.length
+          ? `<div class="corr-grid">${ranked
+              .map((r) => {
+                const cls = r.delta > 0 ? 'pos' : r.delta < 0 ? 'neg' : 'neu';
+                const sign = r.delta > 0 ? '+' : '';
+                return `<div class="corr-row">
+                  <span class="corr-lbl"><b>${esc(r.label)}</b><small>(n=${r.n})</small></span>
+                  <span class="corr-rate">${r.rate}%</span>
+                  <span class="corr-delta ${cls}">${sign}${r.delta}%</span>
+                </div>`;
+              })
+              .join('')}</div>`
+          : `<p class="note">${esc(T().corrEmpty)}</p>`
+      }
+    </div>`;
+  }
 }
 
 function renderAll(): void {
@@ -1214,6 +1330,50 @@ function wireEvents(): void {
   document.getElementById('lang-btn')!.onclick = toggleLang;
   document.getElementById('cmd-btn')!.onclick = openCmdPalette;
   document.getElementById('add-doc')!.onclick = () => openDocEditor(null);
+  const impIn = document.getElementById('import-input') as HTMLInputElement;
+  document.getElementById('import-btn')!.onclick = () => {
+    impIn.value = '';
+    impIn.click();
+  };
+  impIn.onchange = () => {
+    const f = impIn.files?.[0];
+    if (f) void handleImportFile(f);
+  };
+  const attIn = document.getElementById('att-input') as HTMLInputElement;
+  attIn.onchange = async () => {
+    const f = attIn.files?.[0];
+    if (!f || !selectedDocId) return;
+    try {
+      await storage.addAttachment(selectedDocId, f);
+      await renderAttachments(selectedDocId);
+      toast(T().attAdded);
+    } catch (err) {
+      toast(err instanceof Error && err.message === 'FILE_TOO_LARGE_IDB' ? T().attTooLarge : T().importErr);
+    }
+  };
+  // Global drag-and-drop import
+  const dropOverlay = document.getElementById('drop-overlay')!;
+  let dragDepth = 0;
+  window.addEventListener('dragenter', (e) => {
+    if (e.dataTransfer?.types.includes('Files')) {
+      dragDepth++;
+      dropOverlay.classList.add('on');
+    }
+  });
+  window.addEventListener('dragover', (e) => {
+    if (e.dataTransfer?.types.includes('Files')) e.preventDefault();
+  });
+  window.addEventListener('dragleave', () => {
+    dragDepth = Math.max(0, dragDepth - 1);
+    if (dragDepth === 0) dropOverlay.classList.remove('on');
+  });
+  window.addEventListener('drop', (e) => {
+    e.preventDefault();
+    dragDepth = 0;
+    dropOverlay.classList.remove('on');
+    const f = e.dataTransfer?.files?.[0];
+    if (f) void handleImportFile(f);
+  });
   document.getElementById('open-trash')!.onclick = () => void openTrashDialog();
   document.getElementById('hist-close')!.onclick = () => (document.getElementById('hist-dlg') as HTMLDialogElement).close();
   document.getElementById('trash-close')!.onclick = () => (document.getElementById('trash-dlg') as HTMLDialogElement).close();
@@ -1400,6 +1560,16 @@ function wireEvents(): void {
       renderStats();
       return;
     }
+    if (btn.dataset.attDl) {
+      const att = currentAttachments.find((x) => x.id === btn.dataset.attDl);
+      if (att) await storage.downloadAttachment(att);
+      return;
+    }
+    if (btn.dataset.attDel) {
+      await storage.deleteAttachment(btn.dataset.attDel);
+      await renderAttachments(cur.id);
+      return;
+    }
     const a = btn.dataset.a;
     if (a === 'copy') await copyText(cur.body);
     if (a === 'word') {
@@ -1409,6 +1579,25 @@ function wireEvents(): void {
       } else {
         await copyText(cur.body, T().wordOnlyApp);
       }
+    }
+    if (a === 'pdf') {
+      const sp = currentSpace();
+      const meta: Array<[string, string]> = [
+        [T().lDate, fmtDate(cur.date)],
+        [T().status, statusLabel(sp, cur.status)],
+        ...sp.fields
+          .map((f): [string, string] => {
+            const raw = cur.fields[f.key];
+            const val = Array.isArray(raw) ? raw.join(', ') : String(raw || '');
+            return [fieldLabel(f), val];
+          })
+          .filter(([, v]) => Boolean(v)),
+      ];
+      printStyledPdf(cur.title, meta, cur.body);
+    }
+    if (a === 'attach') {
+      attIn.value = '';
+      attIn.click();
     }
     if (a === 'use') {
       switchTab('build');
@@ -1505,6 +1694,11 @@ function wireEvents(): void {
     } else {
       await copyText(text, T().wordOnlyApp);
     }
+  };
+  document.getElementById('t-pdf')!.onclick = () => {
+    const text = getBuiltPlainText();
+    const base = docs.find((d) => d.id === (document.getElementById('t-base') as HTMLSelectElement).value);
+    printStyledPdf(base?.title || 'Document', [[T().lDate, fmtDate(today())]], text);
   };
   document.getElementById('t-save')!.onclick = () => {
     const base = docs.find((d) => d.id === (document.getElementById('t-base') as HTMLSelectElement).value);

@@ -1,10 +1,15 @@
 from __future__ import annotations
 
+import base64
+import io
 import os
 import re
 import sqlite3
 import subprocess
 import sys
+import uuid
+import xml.etree.ElementTree as ET
+import zipfile
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Query
@@ -12,10 +17,12 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 from backend.db import Database
-from backend.models import DocumentItem, ExportRequest, SavedView, Snippet, Space
+from backend.models import AttachmentUpload, DocumentItem, ExportRequest, ImportFileRequest, SavedView, Snippet, Space
+
+MAX_UPLOAD_BYTES = 25 * 1024 * 1024  # 25 MB
 
 
-def resolve_paths() -> tuple[Path, Path, Path, Path]:
+def resolve_paths() -> tuple[Path, Path, Path, Path, Path]:
     if getattr(sys, "frozen", False):
         base_dir = Path.home() / "Documents" / "DocVault"
         base_dir.mkdir(parents=True, exist_ok=True)
@@ -28,6 +35,7 @@ def resolve_paths() -> tuple[Path, Path, Path, Path]:
         base_dir / "docvault.db",
         base_dir / "backups",
         base_dir / "exports",
+        base_dir / "attachments",
         frontend_dist,
     )
 
@@ -35,6 +43,56 @@ def resolve_paths() -> tuple[Path, Path, Path, Path]:
 def safe_filename(name: str) -> str:
     cleaned = re.sub(r'[\\/:*?"<>|\n\r\t]+', "-", name).strip(" .-")
     return cleaned[:80] or "document"
+
+
+def extract_docx_text(raw: bytes) -> str:
+    with zipfile.ZipFile(io.BytesIO(raw)) as zf:
+        xml_bytes = zf.read("word/document.xml")
+    root = ET.fromstring(xml_bytes)
+    ns = {"w": "http://schemas.openxmlformats.org/wordprocessingml/2006/main"}
+    paras: list[str] = []
+    for p in root.findall(".//w:p", ns):
+        texts = [t.text for t in p.findall(".//w:t", ns) if t.text]
+        paras.append("".join(texts))
+    return "\n".join(paras).strip()
+
+
+def extract_pdf_text(raw: bytes) -> str:
+    try:
+        from pypdf import PdfReader  # type: ignore[import-not-found]
+
+        reader = PdfReader(io.BytesIO(raw))
+        return "\n\n".join((page.extract_text() or "").strip() for page in reader.pages).strip()
+    except ImportError:
+        pass
+    try:
+        import pdfplumber  # type: ignore[import-not-found]
+
+        with pdfplumber.open(io.BytesIO(raw)) as pdf:
+            return "\n\n".join((page.extract_text() or "").strip() for page in pdf.pages).strip()
+    except ImportError:
+        raise HTTPException(
+            status_code=422,
+            detail="PDF text extraction requires 'pypdf' or 'pdfplumber' installed in Python environment.",
+        )
+
+
+def extract_imported_file(filename: str, raw: bytes) -> tuple[str, str]:
+    ext = Path(filename).suffix.lower()
+    stem = Path(filename).stem.strip() or "Imported document"
+    if ext == ".docx":
+        body = extract_docx_text(raw)
+    elif ext == ".pdf":
+        body = extract_pdf_text(raw)
+    elif ext in {".txt", ".md", ".csv", ".json", ".log"}:
+        try:
+            body = raw.decode("utf-8")
+        except UnicodeDecodeError:
+            body = raw.decode("cp1251", errors="replace")
+        body = body.strip()
+    else:
+        raise HTTPException(status_code=400, detail=f"Unsupported import format: {ext or 'unknown'}")
+    return stem, body
 
 
 def build_docx(text: str, path: Path) -> None:
@@ -85,13 +143,14 @@ def open_local_file(path: Path) -> None:
 
 
 def create_app(db_path: Path | None = None, export_dir: Path | None = None, enable_backups: bool = True) -> FastAPI:
-    default_db, default_backups, default_exports, frontend_dist = resolve_paths()
+    default_db, default_backups, default_exports, default_attachments, frontend_dist = resolve_paths()
     db = Database(db_path or default_db, default_backups if enable_backups else None)
     exports_path = export_dir or default_exports
+    attachments_path = (db_path.parent / "attachments") if db_path else default_attachments
     if enable_backups:
         db.start_backup_thread()
 
-    app = FastAPI(title="DocVault", version="0.1.0")
+    app = FastAPI(title="DocVault", version="0.3.0")
 
     @app.get("/api/health")
     def health() -> dict[str, str]:
@@ -191,6 +250,55 @@ def create_app(db_path: Path | None = None, export_dir: Path | None = None, enab
     def delete_snippet(snippet_id: str) -> None:
         if not db.delete_snippet(snippet_id):
             raise HTTPException(status_code=404, detail="Snippet not found")
+
+    # --- File Import (.docx / .pdf / .txt / .md) ---
+    @app.post("/api/import")
+    def import_file(req: ImportFileRequest) -> dict[str, str]:
+        try:
+            raw = base64.b64decode(req.data_b64)
+        except Exception:
+            raise HTTPException(status_code=400, detail="Invalid base64 payload")
+        if len(raw) > MAX_UPLOAD_BYTES:
+            raise HTTPException(status_code=413, detail="File too large (max 25 MB)")
+        title, body = extract_imported_file(req.filename, raw)
+        return {"title": title, "body": body}
+
+    # --- Attachments ---
+    @app.get("/api/documents/{doc_id}/attachments")
+    def list_attachments(doc_id: str) -> list[dict]:
+        return db.list_attachments(doc_id)
+
+    @app.post("/api/documents/{doc_id}/attachments", status_code=201)
+    def upload_attachment(doc_id: str, req: AttachmentUpload) -> dict:
+        try:
+            raw = base64.b64decode(req.data_b64)
+        except Exception:
+            raise HTTPException(status_code=400, detail="Invalid base64 payload")
+        if len(raw) > MAX_UPLOAD_BYTES:
+            raise HTTPException(status_code=413, detail="File too large (max 25 MB)")
+        att_id = uuid.uuid4().hex[:12]
+        doc_dir = attachments_path / safe_filename(doc_id)
+        doc_dir.mkdir(parents=True, exist_ok=True)
+        stored = doc_dir / f"{att_id}_{safe_filename(req.name)}"
+        stored.write_bytes(raw)
+        return db.add_attachment(att_id, doc_id, req.name, req.mime, len(raw), str(stored))
+
+    @app.get("/api/attachments/{att_id}/download")
+    def download_attachment(att_id: str) -> FileResponse:
+        att = db.get_attachment(att_id)
+        if not att:
+            raise HTTPException(status_code=404, detail="Attachment not found")
+        p = Path(att["stored_path"])
+        if not p.exists():
+            raise HTTPException(status_code=404, detail="Attachment file missing on disk")
+        return FileResponse(p, filename=att["name"], media_type=att["mime"])
+
+    @app.delete("/api/attachments/{att_id}", status_code=204)
+    def delete_attachment(att_id: str) -> None:
+        att = db.delete_attachment(att_id)
+        if not att:
+            raise HTTPException(status_code=404, detail="Attachment not found")
+        Path(att["stored_path"]).unlink(missing_ok=True)
 
     # --- Export ---
     @app.post("/api/export/docx")

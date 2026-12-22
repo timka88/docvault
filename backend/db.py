@@ -121,6 +121,18 @@ class Database:
                         body     TEXT NOT NULL DEFAULT ''
                     )
                 """)
+                con.execute("""
+                    CREATE TABLE IF NOT EXISTS attachments (
+                        id          TEXT PRIMARY KEY,
+                        doc_id      TEXT NOT NULL,
+                        name        TEXT NOT NULL,
+                        mime        TEXT NOT NULL DEFAULT 'application/octet-stream',
+                        size        INTEGER NOT NULL DEFAULT 0,
+                        stored_path TEXT NOT NULL,
+                        created_at  TEXT NOT NULL
+                    )
+                """)
+                con.execute("CREATE INDEX IF NOT EXISTS idx_att_doc ON attachments(doc_id)")
 
                 # Cleanup expired history
                 cutoff = (datetime.now() - timedelta(days=HISTORY_DAYS)).isoformat(timespec="seconds")
@@ -495,6 +507,60 @@ class Database:
             with con:
                 cur = con.execute("DELETE FROM snippets WHERE id = ?", (snippet_id,))
             return cur.rowcount > 0
+        finally:
+            con.close()
+
+    # --- Attachments ---
+    def list_attachments(self, doc_id: str) -> list[dict[str, Any]]:
+        con = self.connect()
+        try:
+            rows = con.execute(
+                "SELECT id, doc_id, name, mime, size, created_at FROM attachments WHERE doc_id = ? ORDER BY created_at DESC",
+                (doc_id,),
+            ).fetchall()
+            return [dict(r) for r in rows]
+        finally:
+            con.close()
+
+    def add_attachment(
+        self, att_id: str, doc_id: str, name: str, mime: str, size: int, stored_path: str
+    ) -> dict[str, Any]:
+        created_at = datetime.now().isoformat(timespec="seconds")
+        con = self.connect()
+        try:
+            with con:
+                con.execute(
+                    "INSERT INTO attachments (id, doc_id, name, mime, size, stored_path, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                    (att_id, doc_id, name, mime, size, stored_path, created_at),
+                )
+            return {
+                "id": att_id,
+                "doc_id": doc_id,
+                "name": name,
+                "mime": mime,
+                "size": size,
+                "created_at": created_at,
+            }
+        finally:
+            con.close()
+
+    def get_attachment(self, att_id: str) -> dict[str, Any] | None:
+        con = self.connect()
+        try:
+            row = con.execute("SELECT * FROM attachments WHERE id = ?", (att_id,)).fetchone()
+            return dict(row) if row else None
+        finally:
+            con.close()
+
+    def delete_attachment(self, att_id: str) -> dict[str, Any] | None:
+        con = self.connect()
+        try:
+            row = con.execute("SELECT * FROM attachments WHERE id = ?", (att_id,)).fetchone()
+            if row is None:
+                return None
+            with con:
+                con.execute("DELETE FROM attachments WHERE id = ?", (att_id,))
+            return dict(row)
         finally:
             con.close()
 

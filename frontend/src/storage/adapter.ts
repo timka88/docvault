@@ -1,5 +1,6 @@
+import { extractFileInBrowser, fileToBase64, fileToDataUrl } from '../fileio';
 import { DEFAULT_DOCUMENTS, DEFAULT_SNIPPETS, DEFAULT_SPACES, DEFAULT_VIEWS } from '../presets';
-import type { DocumentItem, HistoryEntry, SavedView, Snippet, Space } from '../types';
+import type { Attachment, DocumentItem, HistoryEntry, SavedView, Snippet, Space } from '../types';
 
 export interface StorageAdapter {
   readonly mode: 'server' | 'browser';
@@ -18,6 +19,11 @@ export interface StorageAdapter {
   getHistory(docId: string): Promise<HistoryEntry[]>;
   getTrash(spaceId?: string): Promise<HistoryEntry[]>;
   restoreHistory(hid: number): Promise<DocumentItem>;
+  listAttachments(docId: string): Promise<Attachment[]>;
+  addAttachment(docId: string, file: File): Promise<Attachment>;
+  downloadAttachment(att: Attachment): Promise<void>;
+  deleteAttachment(attId: string): Promise<void>;
+  importFile(file: File): Promise<{ title: string; body: string }>;
   exportDocx?(text: string, filename: string): Promise<{ name: string; path: string }>;
 }
 
@@ -88,6 +94,34 @@ class ApiAdapter implements StorageAdapter {
   restoreHistory(hid: number) {
     return reqJson<DocumentItem>(`/api/history/${hid}/restore`, { method: 'POST' });
   }
+  listAttachments(docId: string) {
+    return reqJson<Attachment[]>(`/api/documents/${encodeURIComponent(docId)}/attachments`);
+  }
+  async addAttachment(docId: string, file: File) {
+    const data_b64 = await fileToBase64(file);
+    return reqJson<Attachment>(`/api/documents/${encodeURIComponent(docId)}/attachments`, {
+      method: 'POST',
+      body: JSON.stringify({ name: file.name, mime: file.type || 'application/octet-stream', data_b64 }),
+    });
+  }
+  async downloadAttachment(att: Attachment) {
+    const a = document.createElement('a');
+    a.href = `/api/attachments/${encodeURIComponent(att.id)}/download`;
+    a.download = att.name;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  }
+  deleteAttachment(attId: string) {
+    return reqJson<void>(`/api/attachments/${encodeURIComponent(attId)}`, { method: 'DELETE' });
+  }
+  async importFile(file: File) {
+    const data_b64 = await fileToBase64(file);
+    return reqJson<{ title: string; body: string }>('/api/import', {
+      method: 'POST',
+      body: JSON.stringify({ filename: file.name, data_b64 }),
+    });
+  }
   exportDocx(text: string, filename: string) {
     return reqJson<{ name: string; path: string }>('/api/export/docx', {
       method: 'POST',
@@ -97,7 +131,8 @@ class ApiAdapter implements StorageAdapter {
 }
 
 const DB_NAME = 'docvault-idb';
-const DB_VERSION = 2;
+const DB_VERSION = 3;
+const MAX_IDB_ATT_BYTES = 5 * 1024 * 1024; // 5 MB limit in browser IndexedDB
 
 interface IdbHistoryRecord {
   hid?: number;
@@ -119,6 +154,9 @@ function openIdb(): Promise<IDBDatabase> {
       if (!db.objectStoreNames.contains('snippets')) db.createObjectStore('snippets', { keyPath: 'id' });
       if (!db.objectStoreNames.contains('history')) {
         db.createObjectStore('history', { keyPath: 'hid', autoIncrement: true });
+      }
+      if (!db.objectStoreNames.contains('attachments')) {
+        db.createObjectStore('attachments', { keyPath: 'id' });
       }
     };
     req.onsuccess = () => resolve(req.result);
@@ -308,6 +346,43 @@ class IndexedDbAdapter implements StorageAdapter {
     }
     await idbPut(db, 'documents', restored);
     return restored;
+  }
+  async listAttachments(docId: string) {
+    const db = await this.dbPromise;
+    const all = await idbAll<Attachment>(db, 'attachments');
+    return all.filter((a) => a.doc_id === docId).sort((a, b) => b.created_at.localeCompare(a.created_at));
+  }
+  async addAttachment(docId: string, file: File) {
+    if (file.size > MAX_IDB_ATT_BYTES) throw new Error('FILE_TOO_LARGE_IDB');
+    const db = await this.dbPromise;
+    const data_url = await fileToDataUrl(file);
+    const att: Attachment = {
+      id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7),
+      doc_id: docId,
+      name: file.name,
+      mime: file.type || 'application/octet-stream',
+      size: file.size,
+      created_at: new Date().toISOString(),
+      data_url,
+    };
+    await idbPut(db, 'attachments', att);
+    return att;
+  }
+  async downloadAttachment(att: Attachment) {
+    if (!att.data_url) return;
+    const a = document.createElement('a');
+    a.href = att.data_url;
+    a.download = att.name;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  }
+  async deleteAttachment(attId: string) {
+    const db = await this.dbPromise;
+    await idbDel(db, 'attachments', attId);
+  }
+  async importFile(file: File) {
+    return extractFileInBrowser(file);
   }
 }
 

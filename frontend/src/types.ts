@@ -56,6 +56,16 @@ export interface Snippet {
   body: string;
 }
 
+export interface Attachment {
+  id: string;
+  doc_id: string;
+  name: string;
+  mime: string;
+  size: number;
+  created_at: string;
+  data_url?: string;
+}
+
 export interface HistoryEntry {
   hid: number;
   saved_at: string;
