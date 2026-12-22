@@ -4,7 +4,7 @@ import { computeWordDiff } from './diff';
 import { getInitialLang, I18N } from './i18n';
 import {
   BUILDER_HEADER_SVG,
-  DETAIL_CORNER_SVG,
+  detailCornerSvg,
   donutChartSvg,
   EMPTY_DOC_SVG,
   EMPTY_SEARCH_SVG,
@@ -12,6 +12,7 @@ import {
   ICONS,
   LOGO_SVG,
   monthlyTrendSvg,
+  resolveSpaceTheme,
   spaceIconSvg,
 } from './icons';
 import { createStorage, type StorageAdapter } from './storage/adapter';
@@ -423,7 +424,8 @@ function renderHero(): void {
   const l = spDocs.filter((d) => d.status === 'lose').length;
   const pct = w + l ? Math.round((w * 100) / (w + l)) : null;
 
-  const kickerIcon = activeTab === 'build' ? ICONS.build : activeTab === 'stats' ? ICONS.stats : spaceIconSvg(sp.id);
+  const spTheme = resolveSpaceTheme(sp.id, `${sp.name_ru} ${sp.name_en}`);
+  const kickerIcon = activeTab === 'build' ? ICONS.build : activeTab === 'stats' ? ICONS.stats : spaceIconSvg(sp.id, `${sp.name_ru} ${sp.name_en}`);
   const kickerText = activeTab === 'build' ? t.heroKickerBuild : activeTab === 'stats' ? t.heroKickerStats : t.heroKicker;
   const titleText =
     activeTab === 'build'
@@ -433,7 +435,7 @@ function renderHero(): void {
         : spaceName(sp);
 
   document.getElementById('hero')!.innerHTML = `
-    ${heroArtSvg(activeTab)}
+    ${heroArtSvg(activeTab, spTheme)}
     <div class="hero-body">
       <div class="hero-kicker">${kickerIcon}<span>${esc(kickerText)}</span></div>
       <h2 class="hero-title">${esc(titleText)}</h2>
@@ -452,7 +454,7 @@ function renderSidebar(): void {
     .map((sp) => {
       const count = docs.filter((d) => d.space_id === sp.id).length;
       return `<button type="button" class="sb-btn" data-sp="${esc(sp.id)}"${sp.id === activeSpaceId ? ' aria-current="true"' : ''}>
-        <span class="sb-l">${spaceIconSvg(sp.id)}<span>${esc(spaceName(sp))}</span></span>
+        <span class="sb-l">${spaceIconSvg(sp.id, `${sp.name_ru} ${sp.name_en}`)}<span>${esc(spaceName(sp))}</span></span>
         <span class="sb-cnt">${count}</span>
       </button>`;
     })
@@ -586,8 +588,9 @@ function renderListAndDet(): void {
     .replace(COND_RE, (_m, lbl, inner) => `<span class="cond-badge">? ${lbl}</span>${inner}`)
     .replace(PH, '<mark>{$1}</mark>');
 
+  const spTheme = resolveSpaceTheme(sp.id, `${sp.name_ru} ${sp.name_en}`);
   det.innerHTML = `
-    ${DETAIL_CORNER_SVG}
+    ${detailCornerSvg(spTheme)}
     <h2>${esc(cur.title)}</h2>
     <div class="chips" style="margin-bottom:14px">
       ${(['win', 'lose', 'wait'] as StatusCode[])

@@ -1,5 +1,15 @@
 // Bespoke SVG vector graphics & UI icons for DocVault (adapts to Light & Dark via CSS variables)
 
+export type SpaceTheme = 'claims' | 'sales' | 'hr' | 'default';
+
+export function resolveSpaceTheme(spaceId: string, nameHint = ''): SpaceTheme {
+  const hay = `${spaceId} ${nameHint}`.toLowerCase();
+  if (/claim|custom|logist|претенз|логист|тамож|груз|доставк|перевоз/.test(hay)) return 'claims';
+  if (/sale|proposal|contract|deal|кп|продаж|сделк|договор|коммерч|бизнес/.test(hay)) return 'sales';
+  if (/\bhr\b|offer|recruit|hiring|кадр|оффер|найм|персонал|сотрудн/.test(hay)) return 'hr';
+  return 'default';
+}
+
 export const LOGO_SVG = `
 <svg class="dv-logo" viewBox="0 0 36 36" width="32" height="32" fill="none" aria-hidden="true">
   <rect x="2" y="2" width="32" height="32" rx="9" fill="var(--logo-bg)" stroke="var(--logo-stroke)" stroke-width="1.2"/>
@@ -9,8 +19,8 @@ export const LOGO_SVG = `
   <circle cx="15" cy="14" r="2" fill="var(--acc)"/>
 </svg>`;
 
-// Unique Hero Vector Art for each section (Documents / Builder / Analytics)
-export function heroArtSvg(tab: 'docs' | 'build' | 'stats'): string {
+// Unique Hero Vector Art per Section (Documents / Builder / Analytics) AND per Space (Logistics & Claims / Sales / HR / Custom)
+export function heroArtSvg(tab: 'docs' | 'build' | 'stats', theme: SpaceTheme = 'default'): string {
   if (tab === 'build') {
     // Architectural Blueprint & Variable Substitution Motif
     return `
@@ -26,19 +36,15 @@ export function heroArtSvg(tab: 'docs' | 'build' | 'stats'): string {
     </linearGradient>
   </defs>
   <rect width="460" height="124" fill="url(#dv-dots)"/>
-  <!-- Left variable pill -->
   <rect x="206" y="24" width="74" height="26" rx="7" fill="var(--pan)" stroke="var(--acc)" stroke-width="1.3" stroke-dasharray="4 3"/>
   <text x="243" y="41" text-anchor="middle" fill="var(--acc)" font-family="ui-monospace, monospace" font-size="11" font-weight="600">{field}</text>
-  <!-- Connector spline -->
   <path d="M280 37 C304 37, 304 62, 328 62" stroke="var(--acc)" stroke-width="1.5" stroke-dasharray="3 3"/>
   <circle cx="328" cy="62" r="3.5" fill="var(--acc)"/>
-  <!-- Conditional checkbox card -->
   <rect x="218" y="68" width="84" height="32" rx="8" fill="var(--surface)" stroke="var(--line-strong)" stroke-width="1.2"/>
   <rect x="228" y="77" width="14" height="14" rx="4" fill="var(--acc)"/>
   <path d="M231.5 84L234 86.5L238.5 81.5" stroke="var(--acc-ink)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
   <line x1="250" y1="81" x2="290" y2="81" stroke="var(--ink)" stroke-width="1.8" stroke-linecap="round" opacity="0.4"/>
   <line x1="250" y1="89" x2="278" y2="89" stroke="var(--mute)" stroke-width="1.4" stroke-linecap="round" opacity="0.35"/>
-  <!-- Output composed sheet -->
   <rect x="336" y="16" width="102" height="98" rx="10" fill="var(--surface)" stroke="var(--line-strong)" stroke-width="1.3"/>
   <line x1="352" y1="36" x2="414" y2="36" stroke="var(--ink)" stroke-width="2" stroke-linecap="round" opacity="0.28"/>
   <rect x="352" y="48" width="54" height="13" rx="4" fill="var(--acc-soft)" stroke="var(--acc)" stroke-width="1"/>
@@ -64,18 +70,15 @@ export function heroArtSvg(tab: 'docs' | 'build' | 'stats'): string {
       <stop offset="100%" stop-color="var(--surface)" stop-opacity="0"/>
     </linearGradient>
   </defs>
-  <!-- Horizontal axis guide lines -->
   <line x1="180" y1="28" x2="450" y2="28" stroke="var(--line)" stroke-width="1" stroke-dasharray="3 4"/>
   <line x1="180" y1="62" x2="450" y2="62" stroke="var(--line)" stroke-width="1" stroke-dasharray="3 4"/>
   <line x1="180" y1="96" x2="450" y2="96" stroke="var(--line)" stroke-width="1"/>
-  <!-- Subtle background bars -->
   <rect x="218" y="68" width="16" height="28" rx="4" fill="var(--pan)" stroke="var(--line)" stroke-width="1"/>
   <rect x="256" y="54" width="16" height="42" rx="4" fill="var(--pan)" stroke="var(--line)" stroke-width="1"/>
   <rect x="294" y="62" width="16" height="34" rx="4" fill="var(--pan)" stroke="var(--line)" stroke-width="1"/>
   <rect x="332" y="40" width="16" height="56" rx="4" fill="var(--acc-soft)" stroke="var(--acc)" stroke-width="1"/>
   <rect x="370" y="30" width="16" height="66" rx="4" fill="var(--win-soft)" stroke="var(--win)" stroke-width="1"/>
   <rect x="408" y="22" width="16" height="74" rx="4" fill="var(--acc-soft)" stroke="var(--acc)" stroke-width="1"/>
-  <!-- Smooth trend curve -->
   <path d="M196 86 C224 78, 240 52, 264 56 C288 60, 312 42, 340 38 C368 34, 388 22, 426 18 L426 96 L196 96 Z" fill="url(#dv-area)"/>
   <path d="M196 86 C224 78, 240 52, 264 56 C288 60, 312 42, 340 38 C368 34, 388 22, 426 18" stroke="var(--acc)" stroke-width="2" stroke-linecap="round"/>
   <circle cx="264" cy="56" r="3.5" fill="var(--surface)" stroke="var(--acc)" stroke-width="2"/>
@@ -85,7 +88,121 @@ export function heroArtSvg(tab: 'docs' | 'build' | 'stats'): string {
 </svg>`;
   }
 
-  // Default: Documents Archive & Editorial Folio Motif
+  // Space-specific Hero Illustrations on Documents tab
+  if (theme === 'claims') {
+    // Logistics & Claims: Shipping container + Route arc A->B + Customs seal stamp
+    return `
+<svg class="hero-art" viewBox="0 0 460 124" fill="none" aria-hidden="true" preserveAspectRatio="xMaxYMid slice">
+  <defs>
+    <pattern id="dv-log-grid" width="20" height="20" patternUnits="userSpaceOnUse">
+      <path d="M 20 0 L 0 0 0 20" fill="none" stroke="var(--line)" stroke-width="0.7" opacity="0.5"/>
+    </pattern>
+    <linearGradient id="dv-fade-cl" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="var(--surface)" stop-opacity="1"/>
+      <stop offset="40%" stop-color="var(--surface)" stop-opacity="0.1"/>
+      <stop offset="100%" stop-color="var(--surface)" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect width="460" height="124" fill="url(#dv-log-grid)"/>
+  <!-- Route curve from port A to hub B -->
+  <path d="M204 92 C244 26, 312 24, 356 68" stroke="var(--acc)" stroke-width="1.6" stroke-dasharray="4 4"/>
+  <circle cx="204" cy="92" r="5" fill="var(--surface)" stroke="var(--acc)" stroke-width="2"/>
+  <circle cx="278" cy="40" r="3.5" fill="var(--acc)"/>
+  <circle cx="356" cy="68" r="5.5" fill="var(--acc)"/>
+  <!-- Isometric shipping container -->
+  <g transform="translate(230, 56)">
+    <rect x="0" y="10" width="84" height="44" rx="5" fill="var(--surface)" stroke="var(--line-strong)" stroke-width="1.4"/>
+    <line x1="16" y1="18" x2="16" y2="46" stroke="var(--line-strong)" stroke-width="1.4" opacity="0.75"/>
+    <line x1="30" y1="18" x2="30" y2="46" stroke="var(--line-strong)" stroke-width="1.4" opacity="0.75"/>
+    <line x1="44" y1="18" x2="44" y2="46" stroke="var(--line-strong)" stroke-width="1.4" opacity="0.75"/>
+    <line x1="58" y1="18" x2="58" y2="46" stroke="var(--line-strong)" stroke-width="1.4" opacity="0.75"/>
+    <line x1="72" y1="18" x2="72" y2="46" stroke="var(--line-strong)" stroke-width="1.4" opacity="0.75"/>
+    <rect x="12" y="0" width="60" height="10" rx="3" fill="var(--acc-soft)" stroke="var(--acc)" stroke-width="1"/>
+  </g>
+  <!-- Customs / Legal seal stamp on the right -->
+  <g transform="translate(392, 62)">
+    <circle cx="0" cy="0" r="34" fill="var(--surface)" stroke="var(--line-strong)" stroke-width="1.3"/>
+    <circle cx="0" cy="0" r="26" stroke="var(--acc)" stroke-width="1.2" stroke-dasharray="3 3"/>
+    <path d="M-12 4H12M0 -12V10M-10 -6H10M-10 -6L-14 2H-6L-10 -6ZM10 -6L6 2H14L10 -6Z" stroke="var(--acc)" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <rect width="460" height="124" fill="url(#dv-fade-cl)"/>
+</svg>`;
+  }
+
+  if (theme === 'sales') {
+    // Sales & Proposals: Proposal folio + Deal growth bars + Signature flourish
+    return `
+<svg class="hero-art" viewBox="0 0 460 124" fill="none" aria-hidden="true" preserveAspectRatio="xMaxYMid slice">
+  <defs>
+    <pattern id="dv-sales-diag" width="18" height="18" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <line x1="0" y1="0" x2="0" y2="18" stroke="var(--line)" stroke-width="0.8" opacity="0.5"/>
+    </pattern>
+    <linearGradient id="dv-fade-sa" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="var(--surface)" stop-opacity="1"/>
+      <stop offset="40%" stop-color="var(--surface)" stop-opacity="0.1"/>
+      <stop offset="100%" stop-color="var(--surface)" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect width="460" height="124" fill="url(#dv-sales-diag)"/>
+  <!-- Commercial growth card -->
+  <rect x="216" y="46" width="92" height="62" rx="10" fill="var(--pan)" stroke="var(--line-strong)" stroke-width="1.2"/>
+  <rect x="230" y="78" width="12" height="18" rx="3" fill="var(--line-strong)" opacity="0.7"/>
+  <rect x="248" y="68" width="12" height="28" rx="3" fill="var(--acc-soft)" stroke="var(--acc)" stroke-width="1"/>
+  <rect x="266" y="60" width="12" height="36" rx="3" fill="var(--acc-soft)" stroke="var(--acc)" stroke-width="1"/>
+  <rect x="284" y="54" width="12" height="42" rx="3" fill="var(--win-soft)" stroke="var(--win)" stroke-width="1"/>
+  <!-- Proposal sheet with signature flourish -->
+  <rect x="322" y="14" width="114" height="100" rx="10" fill="var(--surface)" stroke="var(--line-strong)" stroke-width="1.3"/>
+  <rect x="338" y="28" width="44" height="12" rx="4" fill="var(--acc-soft)" stroke="var(--acc)" stroke-width="1"/>
+  <circle cx="414" cy="34" r="7" fill="var(--win-soft)" stroke="var(--win)" stroke-width="1.3"/>
+  <path d="M411 34L413.2 36.2L417.5 31.8" stroke="var(--win)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <line x1="338" y1="54" x2="418" y2="54" stroke="var(--ink)" stroke-width="1.8" stroke-linecap="round" opacity="0.28"/>
+  <line x1="338" y1="66" x2="402" y2="66" stroke="var(--mute)" stroke-width="1.4" stroke-linecap="round" opacity="0.35"/>
+  <!-- Calligraphic signature stroke -->
+  <path d="M340 94 C350 82, 358 100, 368 88 C378 78, 386 96, 404 86 C410 83, 415 86, 420 84" stroke="var(--acc)" stroke-width="1.8" stroke-linecap="round" fill="none"/>
+  <line x1="338" y1="100" x2="420" y2="100" stroke="var(--line-strong)" stroke-width="1" stroke-dasharray="2 3"/>
+  <rect width="460" height="124" fill="url(#dv-fade-sa)"/>
+</svg>`;
+  }
+
+  if (theme === 'hr') {
+    // HR & Offers: Candidate profile card + Connected org/team nodes + Verified offer seal
+    return `
+<svg class="hero-art" viewBox="0 0 460 124" fill="none" aria-hidden="true" preserveAspectRatio="xMaxYMid slice">
+  <defs>
+    <pattern id="dv-hr-dots" width="18" height="18" patternUnits="userSpaceOnUse">
+      <circle cx="3" cy="3" r="1.1" fill="var(--line-strong)" opacity="0.5"/>
+    </pattern>
+    <linearGradient id="dv-fade-hr" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="var(--surface)" stop-opacity="1"/>
+      <stop offset="40%" stop-color="var(--surface)" stop-opacity="0.1"/>
+      <stop offset="100%" stop-color="var(--surface)" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect width="460" height="124" fill="url(#dv-hr-dots)"/>
+  <!-- Org / team connection arcs -->
+  <path d="M236 62 C264 36, 294 36, 322 50" stroke="var(--acc)" stroke-width="1.4" stroke-dasharray="3 3"/>
+  <path d="M236 62 C264 88, 294 88, 322 76" stroke="var(--line-strong)" stroke-width="1.3"/>
+  <!-- Left team nodes -->
+  <circle cx="236" cy="62" r="16" fill="var(--surface)" stroke="var(--acc)" stroke-width="1.4"/>
+  <circle cx="236" cy="57" r="4.5" stroke="var(--acc)" stroke-width="1.5"/>
+  <path d="M227.5 70 C229 65, 243 65, 244.5 70" stroke="var(--acc)" stroke-width="1.5" stroke-linecap="round"/>
+  <circle cx="278" cy="34" r="9" fill="var(--pan)" stroke="var(--line-strong)" stroke-width="1.2"/>
+  <circle cx="278" cy="92" r="9" fill="var(--pan)" stroke="var(--line-strong)" stroke-width="1.2"/>
+  <!-- Offer card on the right -->
+  <rect x="322" y="16" width="114" height="94" rx="11" fill="var(--surface)" stroke="var(--line-strong)" stroke-width="1.3"/>
+  <circle cx="348" cy="42" r="12" fill="var(--acc-soft)" stroke="var(--acc)" stroke-width="1.2"/>
+  <circle cx="348" cy="38.5" r="3.5" fill="var(--acc)"/>
+  <path d="M341 49 C342.5 45, 353.5 45, 355 49" stroke="var(--acc)" stroke-width="1.4" stroke-linecap="round"/>
+  <line x1="368" y1="36" x2="420" y2="36" stroke="var(--ink)" stroke-width="2" stroke-linecap="round" opacity="0.32"/>
+  <line x1="368" y1="46" x2="404" y2="46" stroke="var(--mute)" stroke-width="1.4" stroke-linecap="round" opacity="0.35"/>
+  <rect x="336" y="66" width="46" height="12" rx="4" fill="var(--pan)" stroke="var(--line-strong)" stroke-width="1"/>
+  <rect x="388" y="66" width="32" height="12" rx="4" fill="var(--win-soft)" stroke="var(--win)" stroke-width="1"/>
+  <line x1="336" y1="90" x2="412" y2="90" stroke="var(--mute)" stroke-width="1.4" stroke-linecap="round" opacity="0.28"/>
+  <rect width="460" height="124" fill="url(#dv-fade-hr)"/>
+</svg>`;
+  }
+
+  // Default: Universal Documents Archive & Editorial Folio Motif
   return `
 <svg class="hero-art" viewBox="0 0 460 124" fill="none" aria-hidden="true" preserveAspectRatio="xMaxYMid slice">
   <defs>
@@ -114,7 +231,43 @@ export function heroArtSvg(tab: 'docs' | 'build' | 'stats'): string {
 </svg>`;
 }
 
-export const DETAIL_CORNER_SVG = `
+// Per-space corner watermark inside the document detail card
+export function detailCornerSvg(theme: SpaceTheme = 'default'): string {
+  if (theme === 'claims') {
+    // Logistics compass / customs seal watermark
+    return `
+<svg class="sheet-corner" viewBox="0 0 88 88" width="84" height="84" fill="none" aria-hidden="true">
+  <circle cx="60" cy="28" r="20" stroke="var(--acc)" stroke-width="1.1" stroke-dasharray="3 3" opacity="0.5"/>
+  <circle cx="60" cy="28" r="12" stroke="var(--line-strong)" stroke-width="1" opacity="0.65"/>
+  <path d="M60 12V18M60 38V44M44 28H50M70 28H76" stroke="var(--acc)" stroke-width="1.2" stroke-linecap="round" opacity="0.6"/>
+  <path d="M22 14 C34 14, 38 28, 48 28" stroke="var(--line-strong)" stroke-width="1.1" stroke-dasharray="2 3"/>
+  <circle cx="60" cy="28" r="2.6" fill="var(--acc)" opacity="0.8"/>
+</svg>`;
+  }
+  if (theme === 'sales') {
+    // Sales rising bars & diamond crest watermark
+    return `
+<svg class="sheet-corner" viewBox="0 0 88 88" width="84" height="84" fill="none" aria-hidden="true">
+  <path d="M60 10L74 24L60 38L46 24Z" stroke="var(--acc)" stroke-width="1.1" opacity="0.48"/>
+  <rect x="44" y="46" width="6" height="12" rx="1.5" fill="var(--line-strong)" opacity="0.5"/>
+  <rect x="54" y="40" width="6" height="18" rx="1.5" fill="var(--acc-soft)" stroke="var(--acc)" stroke-width="0.9"/>
+  <rect x="64" y="34" width="6" height="24" rx="1.5" fill="var(--acc)" opacity="0.55"/>
+  <path d="M22 20 C28 14, 34 24, 42 18" stroke="var(--acc)" stroke-width="1.2" stroke-linecap="round" opacity="0.55"/>
+</svg>`;
+  }
+  if (theme === 'hr') {
+    // HR org-nodes & verification arc watermark
+    return `
+<svg class="sheet-corner" viewBox="0 0 88 88" width="84" height="84" fill="none" aria-hidden="true">
+  <path d="M36 22 C44 12, 56 12, 64 22" stroke="var(--acc)" stroke-width="1.1" stroke-dasharray="3 3" opacity="0.55"/>
+  <path d="M36 22 C44 36, 56 36, 64 22" stroke="var(--line-strong)" stroke-width="1" opacity="0.6"/>
+  <circle cx="64" cy="22" r="8" stroke="var(--acc)" stroke-width="1.2" opacity="0.6"/>
+  <circle cx="64" cy="22" r="2.5" fill="var(--acc)" opacity="0.75"/>
+  <circle cx="36" cy="22" r="4.5" stroke="var(--line-strong)" stroke-width="1.1" opacity="0.65"/>
+  <circle cx="52" cy="40" r="4" stroke="var(--acc)" stroke-width="1" opacity="0.5"/>
+</svg>`;
+  }
+  return `
 <svg class="sheet-corner" viewBox="0 0 88 88" width="84" height="84" fill="none" aria-hidden="true">
   <path d="M88 0L88 88" stroke="var(--line)" stroke-width="1"/>
   <circle cx="62" cy="26" r="18" stroke="var(--acc)" stroke-width="1" stroke-dasharray="3 3" opacity="0.45"/>
@@ -122,6 +275,7 @@ export const DETAIL_CORNER_SVG = `
   <circle cx="62" cy="26" r="2.5" fill="var(--acc)" opacity="0.75"/>
   <path d="M24 12H42M30 20H42" stroke="var(--line-strong)" stroke-width="1.2" stroke-linecap="round" opacity="0.55"/>
 </svg>`;
+}
 
 export const BUILDER_HEADER_SVG = `
 <svg class="build-ornament" viewBox="0 0 360 18" fill="none" aria-hidden="true" preserveAspectRatio="none">
@@ -185,10 +339,11 @@ export const ICONS = {
   list: svg('<line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/>', 14),
 };
 
-export function spaceIconSvg(spaceId: string): string {
-  if (spaceId === 'claims' || spaceId === 'customs') return ICONS.scales;
-  if (spaceId === 'sales' || spaceId === 'contracts') return ICONS.briefcase;
-  if (spaceId === 'hr') return ICONS.users;
+export function spaceIconSvg(spaceId: string, nameHint = ''): string {
+  const theme = resolveSpaceTheme(spaceId, nameHint);
+  if (theme === 'claims') return ICONS.scales;
+  if (theme === 'sales') return ICONS.briefcase;
+  if (theme === 'hr') return ICONS.users;
   return ICONS.folder;
 }
 
