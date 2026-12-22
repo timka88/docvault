@@ -3,7 +3,6 @@ import './phase2.css';
 import { computeWordDiff } from './diff';
 import { getInitialLang, I18N } from './i18n';
 import {
-  BUILDER_HEADER_SVG,
   detailCornerSvg,
   donutChartSvg,
   EMPTY_DOC_SVG,
@@ -237,7 +236,6 @@ function mountShell(): void {
 
         <section class="view" id="v-build" hidden>
           <div class="build-panel">
-            ${BUILDER_HEADER_SVG}
             <h2 id="b-h2"></h2>
             <p class="note" id="b-sub"></p>
             <label class="fl" style="margin-top:12px"><span id="b-base-lbl"></span><select id="t-base"></select></label>

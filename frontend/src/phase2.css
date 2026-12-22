@@ -1,28 +1,56 @@
-/* Phase 2: Conditional Blocks, Snippets, Visual Diff, Trash & Section Vector Accents */
+/* Phase 2 + Editorial Restraint Refinements */
+
+/* Compact editorial masthead instead of tall SaaS hero */
+.hero-banner {
+  border-radius: 12px;
+  padding: 13px 20px;
+  margin-bottom: 16px;
+  box-shadow: none;
+}
+.hero-art { width: 48%; }
+.hero-title { font-size: 23px; }
+.hero-kicker { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.08em; }
+.hero-meta { font-size: 12.5px; gap: 8px 14px; }
+
+/* Crisp stationery corners & hairline elevation */
+.sidebar, .flt, .bar-card, .trend-card { border-radius: 12px; box-shadow: none; }
+.det, .build-panel, .stats-top { border-radius: 12px; box-shadow: none; }
+.card { border-radius: 10px; box-shadow: none; }
+.card:hover { transform: none; box-shadow: var(--shadow-sm); }
+.card[aria-current="true"] { box-shadow: inset 3px 0 0 var(--acc); }
+
 .det { position: sticky; top: 72px; overflow: hidden; }
+.det h2 { padding-right: 32px; }
 .sheet-corner {
   position: absolute;
-  top: 0;
-  right: 0;
+  top: 12px;
+  right: 12px;
   pointer-events: none;
-  opacity: 0.85;
+  opacity: 0.72;
 }
-.build-ornament {
-  display: block;
-  width: 100%;
-  height: 18px;
-  margin-bottom: 10px;
-}
+
 .trend-card {
   background: var(--surface);
   border: 1px solid var(--line);
-  border-radius: 14px;
-  padding: 18px 20px;
-  margin-bottom: 18px;
-  box-shadow: var(--shadow-sm);
+  padding: 16px 20px;
+  margin-bottom: 16px;
 }
-.trend-card h3 { font-family: var(--font-serif); font-size: 19px; margin-bottom: 8px; }
-.trend-svg { display: block; width: 100%; max-height: 148px; }
+.trend-card h3 {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  font-family: var(--font-serif);
+  font-size: 18px;
+  margin-bottom: 8px;
+}
+.trend-card h3 small {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 400;
+  color: var(--mute);
+}
+.trend-svg { display: block; width: 100%; max-height: 140px; }
 
 .cond-list { display: grid; gap: 7px; margin-top: 8px; }
 .cond-item {
@@ -32,7 +60,7 @@
   padding: 9px 11px;
   background: var(--pan);
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: 9px;
   cursor: pointer;
   font-size: 13px;
   transition: border-color 0.15s, background-color 0.15s;
@@ -70,7 +98,7 @@
   padding: 8px 10px;
   background: var(--pan);
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: 9px;
 }
 .snip-bar small { width: 100%; font-size: 11.5px; color: var(--mute); }
 .snip-chip {
@@ -103,7 +131,7 @@
   align-items: flex-start;
   gap: 2px;
   padding: 9px 11px;
-  border-radius: 10px;
+  border-radius: 9px;
 }
 .hist-row[aria-current="true"] {
   background: var(--acc-soft);
@@ -124,7 +152,7 @@
   white-space: pre-wrap;
   background: var(--bg);
   border: 1px solid var(--line);
-  border-radius: 11px;
+  border-radius: 10px;
   padding: 16px 18px;
   max-height: 360px;
   overflow: auto;
@@ -155,7 +183,7 @@
   padding: 11px 14px;
   background: var(--pan);
   border: 1px solid var(--line);
-  border-radius: 11px;
+  border-radius: 10px;
 }
 .trash-row b { display: block; font-size: 14px; }
 .trash-row small { color: var(--mute); font-size: 12px; font-family: var(--font-mono); }

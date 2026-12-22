@@ -1,4 +1,5 @@
-// Bespoke SVG vector graphics & UI icons for DocVault (adapts to Light & Dark via CSS variables)
+// Bespoke Swiss / Editorial vector linework & UI icons for DocVault
+// Strict 1px architectural hairlines — adapts cleanly to Light & Dark via CSS variables
 
 export type SpaceTheme = 'claims' | 'sales' | 'hr' | 'default';
 
@@ -11,305 +12,193 @@ export function resolveSpaceTheme(spaceId: string, nameHint = ''): SpaceTheme {
 }
 
 export const LOGO_SVG = `
-<svg class="dv-logo" viewBox="0 0 36 36" width="32" height="32" fill="none" aria-hidden="true">
-  <rect x="2" y="2" width="32" height="32" rx="9" fill="var(--logo-bg)" stroke="var(--logo-stroke)" stroke-width="1.2"/>
-  <path d="M11 10.5C11 9.67 11.67 9 12.5 9H21L26 14V25.5C26 26.33 25.33 27 24.5 27H12.5C11.67 27 11 26.33 11 25.5V10.5Z" stroke="var(--logo-ink)" stroke-width="1.6" stroke-linejoin="round"/>
-  <path d="M20.5 9V14.5H26" stroke="var(--logo-ink)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M14.5 18.5H22.5M14.5 22H19.5" stroke="var(--logo-ink)" stroke-width="1.5" stroke-linecap="round" opacity="0.72"/>
-  <circle cx="15" cy="14" r="2" fill="var(--acc)"/>
+<svg class="dv-logo" viewBox="0 0 36 36" width="30" height="30" fill="none" aria-hidden="true">
+  <rect x="2" y="2" width="32" height="32" rx="8" fill="var(--logo-bg)" stroke="var(--logo-stroke)" stroke-width="1.2"/>
+  <path d="M11.5 10.5H20.5L25 15V25.5H11.5V10.5Z" stroke="var(--logo-ink)" stroke-width="1.5" stroke-linejoin="round"/>
+  <path d="M20 10.5V15.5H25" stroke="var(--logo-ink)" stroke-width="1.5" stroke-linejoin="round"/>
+  <line x1="14.5" y1="19" x2="21.5" y2="19" stroke="var(--logo-ink)" stroke-width="1.4" stroke-linecap="round" opacity="0.65"/>
+  <circle cx="15.2" cy="14.5" r="1.8" fill="var(--acc)"/>
 </svg>`;
 
-// Unique Hero Vector Art per Section (Documents / Builder / Analytics) AND per Space (Logistics & Claims / Sales / HR / Custom)
+// Restrained Swiss architectural hairline geometry — unique per Section and per Space
 export function heroArtSvg(tab: 'docs' | 'build' | 'stats', theme: SpaceTheme = 'default'): string {
   if (tab === 'build') {
-    // Architectural Blueprint & Variable Substitution Motif
+    // Typographic drafting ruler & baseline registration marks
     return `
-<svg class="hero-art" viewBox="0 0 460 124" fill="none" aria-hidden="true" preserveAspectRatio="xMaxYMid slice">
+<svg class="hero-art" viewBox="0 0 420 92" fill="none" aria-hidden="true" preserveAspectRatio="xMaxYMid slice">
   <defs>
-    <pattern id="dv-dots" width="16" height="16" patternUnits="userSpaceOnUse">
-      <circle cx="2" cy="2" r="1" fill="var(--line-strong)" opacity="0.55"/>
+    <pattern id="dv-ruler" width="12" height="92" patternUnits="userSpaceOnUse">
+      <line x1="0" y1="0" x2="0" y2="7" stroke="var(--line-strong)" stroke-width="0.9"/>
+      <line x1="6" y1="0" x2="6" y2="4" stroke="var(--line)" stroke-width="0.8"/>
     </pattern>
     <linearGradient id="dv-fade-b" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="var(--surface)" stop-opacity="1"/>
+      <stop offset="35%" stop-color="var(--surface)" stop-opacity="0.15"/>
+      <stop offset="100%" stop-color="var(--surface)" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect x="140" y="0" width="280" height="92" fill="url(#dv-ruler)" opacity="0.75"/>
+  <line x1="160" y1="34" x2="420" y2="34" stroke="var(--line)" stroke-width="0.9"/>
+  <line x1="160" y1="62" x2="420" y2="62" stroke="var(--line)" stroke-width="0.9" stroke-dasharray="3 4"/>
+  <line x1="256" y1="0" x2="256" y2="92" stroke="var(--line)" stroke-width="0.9"/>
+  <line x1="352" y1="0" x2="352" y2="92" stroke="var(--line)" stroke-width="0.9"/>
+  <path d="M251 34H261M256 29V39" stroke="var(--acc)" stroke-width="1.2"/>
+  <path d="M347 62H357M352 57V67" stroke="var(--acc)" stroke-width="1.2"/>
+  <line x1="256" y1="34" x2="352" y2="62" stroke="var(--acc)" stroke-width="1" stroke-dasharray="2 3" opacity="0.7"/>
+  <rect width="420" height="92" fill="url(#dv-fade-b)"/>
+</svg>`;
+  }
+
+  if (tab === 'stats') {
+    // Logarithmic coordinate grid & single hairline contour
+    return `
+<svg class="hero-art" viewBox="0 0 420 92" fill="none" aria-hidden="true" preserveAspectRatio="xMaxYMid slice">
+  <defs>
+    <linearGradient id="dv-fade-s" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="var(--surface)" stop-opacity="1"/>
+      <stop offset="36%" stop-color="var(--surface)" stop-opacity="0.12"/>
+      <stop offset="100%" stop-color="var(--surface)" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <g stroke="var(--line)" stroke-width="0.85">
+    <line x1="160" y1="22" x2="420" y2="22"/>
+    <line x1="160" y1="46" x2="420" y2="46"/>
+    <line x1="160" y1="70" x2="420" y2="70"/>
+    <line x1="220" y1="0" x2="220" y2="92"/>
+    <line x1="286" y1="0" x2="286" y2="92"/>
+    <line x1="352" y1="0" x2="352" y2="92"/>
+  </g>
+  <path d="M170 72 C210 68, 236 46, 286 44 C330 42, 358 24, 412 18" stroke="var(--acc)" stroke-width="1.35" opacity="0.78"/>
+  <circle cx="286" cy="44" r="2.6" fill="var(--surface)" stroke="var(--acc)" stroke-width="1.4"/>
+  <circle cx="352" cy="30" r="2.6" fill="var(--acc)"/>
+  <rect width="420" height="92" fill="url(#dv-fade-s)"/>
+</svg>`;
+  }
+
+  // Documents tab — Space-specific Swiss geometric drafting rhythms
+  if (theme === 'claims') {
+    // Logistics & Claims: Cartographic meridian arcs & bearing line with registration ticks
+    return `
+<svg class="hero-art" viewBox="0 0 420 92" fill="none" aria-hidden="true" preserveAspectRatio="xMaxYMid slice">
+  <defs>
+    <linearGradient id="dv-fade-cl" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="var(--surface)" stop-opacity="1"/>
+      <stop offset="38%" stop-color="var(--surface)" stop-opacity="0.12"/>
+      <stop offset="100%" stop-color="var(--surface)" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <circle cx="378" cy="112" r="96" stroke="var(--line)" stroke-width="0.9"/>
+  <circle cx="378" cy="112" r="68" stroke="var(--line)" stroke-width="0.9" stroke-dasharray="3 4"/>
+  <circle cx="378" cy="112" r="40" stroke="var(--line-strong)" stroke-width="0.85" opacity="0.75"/>
+  <line x1="210" y1="46" x2="420" y2="46" stroke="var(--line)" stroke-width="0.85"/>
+  <line x1="312" y1="0" x2="312" y2="92" stroke="var(--line)" stroke-width="0.85"/>
+  <path d="M234 74 Q312 18 394 34" stroke="var(--acc)" stroke-width="1.25" stroke-dasharray="4 3" opacity="0.75"/>
+  <path d="M229 74H239M234 69V79" stroke="var(--acc)" stroke-width="1.1"/>
+  <circle cx="394" cy="34" r="3" fill="var(--acc)"/>
+  <rect width="420" height="92" fill="url(#dv-fade-cl)"/>
+</svg>`;
+  }
+
+  if (theme === 'sales') {
+    // Sales & Proposals: Golden-ratio architectural framing & ledger rulings
+    return `
+<svg class="hero-art" viewBox="0 0 420 92" fill="none" aria-hidden="true" preserveAspectRatio="xMaxYMid slice">
+  <defs>
+    <linearGradient id="dv-fade-sa" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="var(--surface)" stop-opacity="1"/>
+      <stop offset="38%" stop-color="var(--surface)" stop-opacity="0.12"/>
+      <stop offset="100%" stop-color="var(--surface)" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect x="236" y="14" width="166" height="64" stroke="var(--line)" stroke-width="0.9"/>
+  <line x1="338" y1="14" x2="338" y2="78" stroke="var(--line)" stroke-width="0.9"/>
+  <line x1="338" y1="53" x2="402" y2="53" stroke="var(--line)" stroke-width="0.9"/>
+  <line x1="363" y1="53" x2="363" y2="78" stroke="var(--line-strong)" stroke-width="0.9"/>
+  <path d="M236 78 L338 14" stroke="var(--line-strong)" stroke-width="0.85" stroke-dasharray="3 4"/>
+  <path d="M338 53 A25 25 0 0 1 363 28" stroke="var(--acc)" stroke-width="1.25" opacity="0.8"/>
+  <circle cx="338" cy="14" r="2.5" fill="var(--acc)"/>
+  <line x1="202" y1="78" x2="402" y2="78" stroke="var(--line)" stroke-width="0.9"/>
+  <rect width="420" height="92" fill="url(#dv-fade-sa)"/>
+</svg>`;
+  }
+
+  if (theme === 'hr') {
+    // HR & Offers: Intersecting harmonic circles & balanced axis lines
+    return `
+<svg class="hero-art" viewBox="0 0 420 92" fill="none" aria-hidden="true" preserveAspectRatio="xMaxYMid slice">
+  <defs>
+    <linearGradient id="dv-fade-hr" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="var(--surface)" stop-opacity="1"/>
+      <stop offset="38%" stop-color="var(--surface)" stop-opacity="0.12"/>
+      <stop offset="100%" stop-color="var(--surface)" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <line x1="190" y1="46" x2="420" y2="46" stroke="var(--line)" stroke-width="0.85"/>
+  <circle cx="294" cy="46" r="32" stroke="var(--line-strong)" stroke-width="0.9"/>
+  <circle cx="332" cy="46" r="32" stroke="var(--line)" stroke-width="0.9"/>
+  <circle cx="370" cy="46" r="32" stroke="var(--acc)" stroke-width="1" stroke-dasharray="3 4" opacity="0.65"/>
+  <circle cx="294" cy="46" r="2.4" fill="var(--line-strong)"/>
+  <circle cx="332" cy="46" r="2.6" fill="var(--acc)"/>
+  <circle cx="370" cy="46" r="2.4" fill="var(--line-strong)"/>
+  <rect width="420" height="92" fill="url(#dv-fade-hr)"/>
+</svg>`;
+  }
+
+  // Default: Swiss editorial baseline grid with diagonal construction line
+  return `
+<svg class="hero-art" viewBox="0 0 420 92" fill="none" aria-hidden="true" preserveAspectRatio="xMaxYMid slice">
+  <defs>
+    <pattern id="dv-grid" width="24" height="24" patternUnits="userSpaceOnUse">
+      <path d="M 24 0 L 0 0 0 24" fill="none" stroke="var(--line)" stroke-width="0.75" opacity="0.65"/>
+    </pattern>
+    <linearGradient id="dv-fade-d" x1="0" y1="0" x2="1" y2="0">
       <stop offset="0%" stop-color="var(--surface)" stop-opacity="1"/>
       <stop offset="40%" stop-color="var(--surface)" stop-opacity="0.12"/>
       <stop offset="100%" stop-color="var(--surface)" stop-opacity="0"/>
     </linearGradient>
   </defs>
-  <rect width="460" height="124" fill="url(#dv-dots)"/>
-  <rect x="206" y="24" width="74" height="26" rx="7" fill="var(--pan)" stroke="var(--acc)" stroke-width="1.3" stroke-dasharray="4 3"/>
-  <text x="243" y="41" text-anchor="middle" fill="var(--acc)" font-family="ui-monospace, monospace" font-size="11" font-weight="600">{field}</text>
-  <path d="M280 37 C304 37, 304 62, 328 62" stroke="var(--acc)" stroke-width="1.5" stroke-dasharray="3 3"/>
-  <circle cx="328" cy="62" r="3.5" fill="var(--acc)"/>
-  <rect x="218" y="68" width="84" height="32" rx="8" fill="var(--surface)" stroke="var(--line-strong)" stroke-width="1.2"/>
-  <rect x="228" y="77" width="14" height="14" rx="4" fill="var(--acc)"/>
-  <path d="M231.5 84L234 86.5L238.5 81.5" stroke="var(--acc-ink)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
-  <line x1="250" y1="81" x2="290" y2="81" stroke="var(--ink)" stroke-width="1.8" stroke-linecap="round" opacity="0.4"/>
-  <line x1="250" y1="89" x2="278" y2="89" stroke="var(--mute)" stroke-width="1.4" stroke-linecap="round" opacity="0.35"/>
-  <rect x="336" y="16" width="102" height="98" rx="10" fill="var(--surface)" stroke="var(--line-strong)" stroke-width="1.3"/>
-  <line x1="352" y1="36" x2="414" y2="36" stroke="var(--ink)" stroke-width="2" stroke-linecap="round" opacity="0.28"/>
-  <rect x="352" y="48" width="54" height="13" rx="4" fill="var(--acc-soft)" stroke="var(--acc)" stroke-width="1"/>
-  <line x1="352" y1="72" x2="422" y2="72" stroke="var(--mute)" stroke-width="1.5" stroke-linecap="round" opacity="0.35"/>
-  <line x1="352" y1="84" x2="404" y2="84" stroke="var(--mute)" stroke-width="1.5" stroke-linecap="round" opacity="0.28"/>
-  <rect x="352" y="94" width="38" height="10" rx="3" fill="var(--win-soft)"/>
-  <rect width="460" height="124" fill="url(#dv-fade-b)"/>
-</svg>`;
-  }
-
-  if (tab === 'stats') {
-    // Editorial Data Telemetry & Trend Curve Motif
-    return `
-<svg class="hero-art" viewBox="0 0 460 124" fill="none" aria-hidden="true" preserveAspectRatio="xMaxYMid slice">
-  <defs>
-    <linearGradient id="dv-area" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="var(--acc)" stop-opacity="0.24"/>
-      <stop offset="100%" stop-color="var(--acc)" stop-opacity="0.01"/>
-    </linearGradient>
-    <linearGradient id="dv-fade-s" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0%" stop-color="var(--surface)" stop-opacity="1"/>
-      <stop offset="38%" stop-color="var(--surface)" stop-opacity="0.1"/>
-      <stop offset="100%" stop-color="var(--surface)" stop-opacity="0"/>
-    </linearGradient>
-  </defs>
-  <line x1="180" y1="28" x2="450" y2="28" stroke="var(--line)" stroke-width="1" stroke-dasharray="3 4"/>
-  <line x1="180" y1="62" x2="450" y2="62" stroke="var(--line)" stroke-width="1" stroke-dasharray="3 4"/>
-  <line x1="180" y1="96" x2="450" y2="96" stroke="var(--line)" stroke-width="1"/>
-  <rect x="218" y="68" width="16" height="28" rx="4" fill="var(--pan)" stroke="var(--line)" stroke-width="1"/>
-  <rect x="256" y="54" width="16" height="42" rx="4" fill="var(--pan)" stroke="var(--line)" stroke-width="1"/>
-  <rect x="294" y="62" width="16" height="34" rx="4" fill="var(--pan)" stroke="var(--line)" stroke-width="1"/>
-  <rect x="332" y="40" width="16" height="56" rx="4" fill="var(--acc-soft)" stroke="var(--acc)" stroke-width="1"/>
-  <rect x="370" y="30" width="16" height="66" rx="4" fill="var(--win-soft)" stroke="var(--win)" stroke-width="1"/>
-  <rect x="408" y="22" width="16" height="74" rx="4" fill="var(--acc-soft)" stroke="var(--acc)" stroke-width="1"/>
-  <path d="M196 86 C224 78, 240 52, 264 56 C288 60, 312 42, 340 38 C368 34, 388 22, 426 18 L426 96 L196 96 Z" fill="url(#dv-area)"/>
-  <path d="M196 86 C224 78, 240 52, 264 56 C288 60, 312 42, 340 38 C368 34, 388 22, 426 18" stroke="var(--acc)" stroke-width="2" stroke-linecap="round"/>
-  <circle cx="264" cy="56" r="3.5" fill="var(--surface)" stroke="var(--acc)" stroke-width="2"/>
-  <circle cx="340" cy="38" r="3.5" fill="var(--surface)" stroke="var(--acc)" stroke-width="2"/>
-  <circle cx="426" cy="18" r="4.5" fill="var(--acc)"/>
-  <rect width="460" height="124" fill="url(#dv-fade-s)"/>
-</svg>`;
-  }
-
-  // Space-specific Hero Illustrations on Documents tab
-  if (theme === 'claims') {
-    // Logistics & Claims: Shipping container + Route arc A->B + Customs seal stamp
-    return `
-<svg class="hero-art" viewBox="0 0 460 124" fill="none" aria-hidden="true" preserveAspectRatio="xMaxYMid slice">
-  <defs>
-    <pattern id="dv-log-grid" width="20" height="20" patternUnits="userSpaceOnUse">
-      <path d="M 20 0 L 0 0 0 20" fill="none" stroke="var(--line)" stroke-width="0.7" opacity="0.5"/>
-    </pattern>
-    <linearGradient id="dv-fade-cl" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0%" stop-color="var(--surface)" stop-opacity="1"/>
-      <stop offset="40%" stop-color="var(--surface)" stop-opacity="0.1"/>
-      <stop offset="100%" stop-color="var(--surface)" stop-opacity="0"/>
-    </linearGradient>
-  </defs>
-  <rect width="460" height="124" fill="url(#dv-log-grid)"/>
-  <!-- Route curve from port A to hub B -->
-  <path d="M204 92 C244 26, 312 24, 356 68" stroke="var(--acc)" stroke-width="1.6" stroke-dasharray="4 4"/>
-  <circle cx="204" cy="92" r="5" fill="var(--surface)" stroke="var(--acc)" stroke-width="2"/>
-  <circle cx="278" cy="40" r="3.5" fill="var(--acc)"/>
-  <circle cx="356" cy="68" r="5.5" fill="var(--acc)"/>
-  <!-- Isometric shipping container -->
-  <g transform="translate(230, 56)">
-    <rect x="0" y="10" width="84" height="44" rx="5" fill="var(--surface)" stroke="var(--line-strong)" stroke-width="1.4"/>
-    <line x1="16" y1="18" x2="16" y2="46" stroke="var(--line-strong)" stroke-width="1.4" opacity="0.75"/>
-    <line x1="30" y1="18" x2="30" y2="46" stroke="var(--line-strong)" stroke-width="1.4" opacity="0.75"/>
-    <line x1="44" y1="18" x2="44" y2="46" stroke="var(--line-strong)" stroke-width="1.4" opacity="0.75"/>
-    <line x1="58" y1="18" x2="58" y2="46" stroke="var(--line-strong)" stroke-width="1.4" opacity="0.75"/>
-    <line x1="72" y1="18" x2="72" y2="46" stroke="var(--line-strong)" stroke-width="1.4" opacity="0.75"/>
-    <rect x="12" y="0" width="60" height="10" rx="3" fill="var(--acc-soft)" stroke="var(--acc)" stroke-width="1"/>
-  </g>
-  <!-- Customs / Legal seal stamp on the right -->
-  <g transform="translate(392, 62)">
-    <circle cx="0" cy="0" r="34" fill="var(--surface)" stroke="var(--line-strong)" stroke-width="1.3"/>
-    <circle cx="0" cy="0" r="26" stroke="var(--acc)" stroke-width="1.2" stroke-dasharray="3 3"/>
-    <path d="M-12 4H12M0 -12V10M-10 -6H10M-10 -6L-14 2H-6L-10 -6ZM10 -6L6 2H14L10 -6Z" stroke="var(--acc)" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
-  </g>
-  <rect width="460" height="124" fill="url(#dv-fade-cl)"/>
-</svg>`;
-  }
-
-  if (theme === 'sales') {
-    // Sales & Proposals: Proposal folio + Deal growth bars + Signature flourish
-    return `
-<svg class="hero-art" viewBox="0 0 460 124" fill="none" aria-hidden="true" preserveAspectRatio="xMaxYMid slice">
-  <defs>
-    <pattern id="dv-sales-diag" width="18" height="18" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-      <line x1="0" y1="0" x2="0" y2="18" stroke="var(--line)" stroke-width="0.8" opacity="0.5"/>
-    </pattern>
-    <linearGradient id="dv-fade-sa" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0%" stop-color="var(--surface)" stop-opacity="1"/>
-      <stop offset="40%" stop-color="var(--surface)" stop-opacity="0.1"/>
-      <stop offset="100%" stop-color="var(--surface)" stop-opacity="0"/>
-    </linearGradient>
-  </defs>
-  <rect width="460" height="124" fill="url(#dv-sales-diag)"/>
-  <!-- Commercial growth card -->
-  <rect x="216" y="46" width="92" height="62" rx="10" fill="var(--pan)" stroke="var(--line-strong)" stroke-width="1.2"/>
-  <rect x="230" y="78" width="12" height="18" rx="3" fill="var(--line-strong)" opacity="0.7"/>
-  <rect x="248" y="68" width="12" height="28" rx="3" fill="var(--acc-soft)" stroke="var(--acc)" stroke-width="1"/>
-  <rect x="266" y="60" width="12" height="36" rx="3" fill="var(--acc-soft)" stroke="var(--acc)" stroke-width="1"/>
-  <rect x="284" y="54" width="12" height="42" rx="3" fill="var(--win-soft)" stroke="var(--win)" stroke-width="1"/>
-  <!-- Proposal sheet with signature flourish -->
-  <rect x="322" y="14" width="114" height="100" rx="10" fill="var(--surface)" stroke="var(--line-strong)" stroke-width="1.3"/>
-  <rect x="338" y="28" width="44" height="12" rx="4" fill="var(--acc-soft)" stroke="var(--acc)" stroke-width="1"/>
-  <circle cx="414" cy="34" r="7" fill="var(--win-soft)" stroke="var(--win)" stroke-width="1.3"/>
-  <path d="M411 34L413.2 36.2L417.5 31.8" stroke="var(--win)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-  <line x1="338" y1="54" x2="418" y2="54" stroke="var(--ink)" stroke-width="1.8" stroke-linecap="round" opacity="0.28"/>
-  <line x1="338" y1="66" x2="402" y2="66" stroke="var(--mute)" stroke-width="1.4" stroke-linecap="round" opacity="0.35"/>
-  <!-- Calligraphic signature stroke -->
-  <path d="M340 94 C350 82, 358 100, 368 88 C378 78, 386 96, 404 86 C410 83, 415 86, 420 84" stroke="var(--acc)" stroke-width="1.8" stroke-linecap="round" fill="none"/>
-  <line x1="338" y1="100" x2="420" y2="100" stroke="var(--line-strong)" stroke-width="1" stroke-dasharray="2 3"/>
-  <rect width="460" height="124" fill="url(#dv-fade-sa)"/>
-</svg>`;
-  }
-
-  if (theme === 'hr') {
-    // HR & Offers: Candidate profile card + Connected org/team nodes + Verified offer seal
-    return `
-<svg class="hero-art" viewBox="0 0 460 124" fill="none" aria-hidden="true" preserveAspectRatio="xMaxYMid slice">
-  <defs>
-    <pattern id="dv-hr-dots" width="18" height="18" patternUnits="userSpaceOnUse">
-      <circle cx="3" cy="3" r="1.1" fill="var(--line-strong)" opacity="0.5"/>
-    </pattern>
-    <linearGradient id="dv-fade-hr" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0%" stop-color="var(--surface)" stop-opacity="1"/>
-      <stop offset="40%" stop-color="var(--surface)" stop-opacity="0.1"/>
-      <stop offset="100%" stop-color="var(--surface)" stop-opacity="0"/>
-    </linearGradient>
-  </defs>
-  <rect width="460" height="124" fill="url(#dv-hr-dots)"/>
-  <!-- Org / team connection arcs -->
-  <path d="M236 62 C264 36, 294 36, 322 50" stroke="var(--acc)" stroke-width="1.4" stroke-dasharray="3 3"/>
-  <path d="M236 62 C264 88, 294 88, 322 76" stroke="var(--line-strong)" stroke-width="1.3"/>
-  <!-- Left team nodes -->
-  <circle cx="236" cy="62" r="16" fill="var(--surface)" stroke="var(--acc)" stroke-width="1.4"/>
-  <circle cx="236" cy="57" r="4.5" stroke="var(--acc)" stroke-width="1.5"/>
-  <path d="M227.5 70 C229 65, 243 65, 244.5 70" stroke="var(--acc)" stroke-width="1.5" stroke-linecap="round"/>
-  <circle cx="278" cy="34" r="9" fill="var(--pan)" stroke="var(--line-strong)" stroke-width="1.2"/>
-  <circle cx="278" cy="92" r="9" fill="var(--pan)" stroke="var(--line-strong)" stroke-width="1.2"/>
-  <!-- Offer card on the right -->
-  <rect x="322" y="16" width="114" height="94" rx="11" fill="var(--surface)" stroke="var(--line-strong)" stroke-width="1.3"/>
-  <circle cx="348" cy="42" r="12" fill="var(--acc-soft)" stroke="var(--acc)" stroke-width="1.2"/>
-  <circle cx="348" cy="38.5" r="3.5" fill="var(--acc)"/>
-  <path d="M341 49 C342.5 45, 353.5 45, 355 49" stroke="var(--acc)" stroke-width="1.4" stroke-linecap="round"/>
-  <line x1="368" y1="36" x2="420" y2="36" stroke="var(--ink)" stroke-width="2" stroke-linecap="round" opacity="0.32"/>
-  <line x1="368" y1="46" x2="404" y2="46" stroke="var(--mute)" stroke-width="1.4" stroke-linecap="round" opacity="0.35"/>
-  <rect x="336" y="66" width="46" height="12" rx="4" fill="var(--pan)" stroke="var(--line-strong)" stroke-width="1"/>
-  <rect x="388" y="66" width="32" height="12" rx="4" fill="var(--win-soft)" stroke="var(--win)" stroke-width="1"/>
-  <line x1="336" y1="90" x2="412" y2="90" stroke="var(--mute)" stroke-width="1.4" stroke-linecap="round" opacity="0.28"/>
-  <rect width="460" height="124" fill="url(#dv-fade-hr)"/>
-</svg>`;
-  }
-
-  // Default: Universal Documents Archive & Editorial Folio Motif
-  return `
-<svg class="hero-art" viewBox="0 0 460 124" fill="none" aria-hidden="true" preserveAspectRatio="xMaxYMid slice">
-  <defs>
-    <pattern id="dv-grid" width="24" height="24" patternUnits="userSpaceOnUse">
-      <path d="M 24 0 L 0 0 0 24" fill="none" stroke="var(--line)" stroke-width="0.75" opacity="0.55"/>
-    </pattern>
-    <linearGradient id="dv-fade-d" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0%" stop-color="var(--surface)" stop-opacity="1"/>
-      <stop offset="44%" stop-color="var(--surface)" stop-opacity="0.12"/>
-      <stop offset="100%" stop-color="var(--surface)" stop-opacity="0"/>
-    </linearGradient>
-  </defs>
-  <rect width="460" height="124" fill="url(#dv-grid)"/>
-  <g opacity="0.92">
-    <rect x="266" y="20" width="96" height="110" rx="10" transform="rotate(-7 266 20)" fill="var(--pan)" stroke="var(--line)" stroke-width="1.2"/>
-    <rect x="304" y="14" width="106" height="114" rx="10" transform="rotate(3 304 14)" fill="var(--surface)" stroke="var(--line-strong)" stroke-width="1.2"/>
-    <line x1="320" y1="38" x2="378" y2="41" stroke="var(--ink)" stroke-width="2" stroke-linecap="round" opacity="0.25"/>
-    <line x1="319" y1="52" x2="392" y2="56" stroke="var(--mute)" stroke-width="1.4" stroke-linecap="round" opacity="0.32"/>
-    <line x1="318" y1="64" x2="384" y2="67" stroke="var(--mute)" stroke-width="1.4" stroke-linecap="round" opacity="0.26"/>
-    <rect x="317" y="76" width="48" height="14" rx="4" transform="rotate(3 317 76)" fill="var(--acc-soft)" stroke="var(--acc)" stroke-width="1"/>
-    <circle cx="390" cy="34" r="5" fill="var(--acc)" opacity="0.88"/>
-    <circle cx="242" cy="84" r="28" stroke="var(--acc)" stroke-width="1" stroke-dasharray="3 4" opacity="0.45"/>
-    <circle cx="242" cy="84" r="4" fill="var(--acc)" opacity="0.65"/>
-  </g>
-  <rect width="460" height="124" fill="url(#dv-fade-d)"/>
+  <rect x="150" y="0" width="270" height="92" fill="url(#dv-grid)"/>
+  <line x1="264" y1="92" x2="384" y2="0" stroke="var(--acc)" stroke-width="1.1" opacity="0.6"/>
+  <path d="M331 36H341M336 31V41" stroke="var(--acc)" stroke-width="1.2"/>
+  <rect width="420" height="92" fill="url(#dv-fade-d)"/>
 </svg>`;
 }
 
-// Per-space corner watermark inside the document detail card
+// Quiet editorial registration crop-mark in top-right of the document sheet (never collides with title)
 export function detailCornerSvg(theme: SpaceTheme = 'default'): string {
-  if (theme === 'claims') {
-    // Logistics compass / customs seal watermark
-    return `
-<svg class="sheet-corner" viewBox="0 0 88 88" width="84" height="84" fill="none" aria-hidden="true">
-  <circle cx="60" cy="28" r="20" stroke="var(--acc)" stroke-width="1.1" stroke-dasharray="3 3" opacity="0.5"/>
-  <circle cx="60" cy="28" r="12" stroke="var(--line-strong)" stroke-width="1" opacity="0.65"/>
-  <path d="M60 12V18M60 38V44M44 28H50M70 28H76" stroke="var(--acc)" stroke-width="1.2" stroke-linecap="round" opacity="0.6"/>
-  <path d="M22 14 C34 14, 38 28, 48 28" stroke="var(--line-strong)" stroke-width="1.1" stroke-dasharray="2 3"/>
-  <circle cx="60" cy="28" r="2.6" fill="var(--acc)" opacity="0.8"/>
-</svg>`;
-  }
-  if (theme === 'sales') {
-    // Sales rising bars & diamond crest watermark
-    return `
-<svg class="sheet-corner" viewBox="0 0 88 88" width="84" height="84" fill="none" aria-hidden="true">
-  <path d="M60 10L74 24L60 38L46 24Z" stroke="var(--acc)" stroke-width="1.1" opacity="0.48"/>
-  <rect x="44" y="46" width="6" height="12" rx="1.5" fill="var(--line-strong)" opacity="0.5"/>
-  <rect x="54" y="40" width="6" height="18" rx="1.5" fill="var(--acc-soft)" stroke="var(--acc)" stroke-width="0.9"/>
-  <rect x="64" y="34" width="6" height="24" rx="1.5" fill="var(--acc)" opacity="0.55"/>
-  <path d="M22 20 C28 14, 34 24, 42 18" stroke="var(--acc)" stroke-width="1.2" stroke-linecap="round" opacity="0.55"/>
-</svg>`;
-  }
-  if (theme === 'hr') {
-    // HR org-nodes & verification arc watermark
-    return `
-<svg class="sheet-corner" viewBox="0 0 88 88" width="84" height="84" fill="none" aria-hidden="true">
-  <path d="M36 22 C44 12, 56 12, 64 22" stroke="var(--acc)" stroke-width="1.1" stroke-dasharray="3 3" opacity="0.55"/>
-  <path d="M36 22 C44 36, 56 36, 64 22" stroke="var(--line-strong)" stroke-width="1" opacity="0.6"/>
-  <circle cx="64" cy="22" r="8" stroke="var(--acc)" stroke-width="1.2" opacity="0.6"/>
-  <circle cx="64" cy="22" r="2.5" fill="var(--acc)" opacity="0.75"/>
-  <circle cx="36" cy="22" r="4.5" stroke="var(--line-strong)" stroke-width="1.1" opacity="0.65"/>
-  <circle cx="52" cy="40" r="4" stroke="var(--acc)" stroke-width="1" opacity="0.5"/>
-</svg>`;
-  }
+  const accent =
+    theme === 'claims'
+      ? '<circle cx="14" cy="14" r="2" fill="var(--acc)" opacity="0.7"/>'
+      : theme === 'sales'
+        ? '<rect x="12" y="12" width="4" height="4" transform="rotate(45 14 14)" fill="var(--acc)" opacity="0.7"/>'
+        : theme === 'hr'
+          ? '<circle cx="14" cy="14" r="3" stroke="var(--acc)" stroke-width="1.1" opacity="0.7"/>'
+          : '<line x1="11" y1="14" x2="17" y2="14" stroke="var(--acc)" stroke-width="1.1" opacity="0.7"/>';
+
   return `
-<svg class="sheet-corner" viewBox="0 0 88 88" width="84" height="84" fill="none" aria-hidden="true">
-  <path d="M88 0L88 88" stroke="var(--line)" stroke-width="1"/>
-  <circle cx="62" cy="26" r="18" stroke="var(--acc)" stroke-width="1" stroke-dasharray="3 3" opacity="0.45"/>
-  <circle cx="62" cy="26" r="10" stroke="var(--line-strong)" stroke-width="1" opacity="0.6"/>
-  <circle cx="62" cy="26" r="2.5" fill="var(--acc)" opacity="0.75"/>
-  <path d="M24 12H42M30 20H42" stroke="var(--line-strong)" stroke-width="1.2" stroke-linecap="round" opacity="0.55"/>
+<svg class="sheet-corner" viewBox="0 0 28 28" width="26" height="26" fill="none" aria-hidden="true">
+  <path d="M6 2H26V22" stroke="var(--line-strong)" stroke-width="1"/>
+  ${accent}
 </svg>`;
 }
-
-export const BUILDER_HEADER_SVG = `
-<svg class="build-ornament" viewBox="0 0 360 18" fill="none" aria-hidden="true" preserveAspectRatio="none">
-  <line x1="0" y1="9" x2="360" y2="9" stroke="var(--line)" stroke-width="1" stroke-dasharray="4 4"/>
-  <circle cx="12" cy="9" r="3" fill="var(--acc)"/>
-  <rect x="44" y="5" width="28" height="8" rx="4" fill="var(--acc-soft)" stroke="var(--acc)" stroke-width="1"/>
-  <circle cx="348" cy="9" r="3" stroke="var(--acc)" stroke-width="1.4" fill="var(--surface)"/>
-</svg>`;
 
 export const EMPTY_SEARCH_SVG = `
-<svg class="empty-art" viewBox="0 0 180 124" width="160" height="110" fill="none" aria-hidden="true">
-  <rect x="34" y="20" width="76" height="88" rx="10" fill="var(--pan)" stroke="var(--line)" stroke-width="1.4"/>
-  <rect x="52" y="12" width="76" height="88" rx="10" fill="var(--surface)" stroke="var(--line)" stroke-width="1.4"/>
-  <line x1="68" y1="34" x2="112" y2="34" stroke="var(--line)" stroke-width="3" stroke-linecap="round"/>
-  <line x1="68" y1="48" x2="104" y2="48" stroke="var(--line)" stroke-width="2.5" stroke-linecap="round"/>
-  <line x1="68" y1="60" x2="96" y2="60" stroke="var(--line)" stroke-width="2.5" stroke-linecap="round"/>
-  <circle cx="118" cy="76" r="22" fill="var(--surface)" stroke="var(--acc)" stroke-width="2"/>
-  <path d="M134 92L147 105" stroke="var(--acc)" stroke-width="2.6" stroke-linecap="round"/>
-  <path d="M112 76H124" stroke="var(--mute)" stroke-width="2" stroke-linecap="round"/>
+<svg class="empty-art" viewBox="0 0 72 56" width="68" height="52" fill="none" aria-hidden="true">
+  <circle cx="32" cy="26" r="14" stroke="var(--line-strong)" stroke-width="1.4"/>
+  <line x1="42" y1="36" x2="54" y2="48" stroke="var(--acc)" stroke-width="1.8" stroke-linecap="round"/>
+  <line x1="27" y1="26" x2="37" y2="26" stroke="var(--mute)" stroke-width="1.3" stroke-linecap="round"/>
 </svg>`;
 
 export const EMPTY_DOC_SVG = `
-<svg class="empty-art" viewBox="0 0 180 124" width="160" height="110" fill="none" aria-hidden="true">
-  <rect x="46" y="14" width="88" height="96" rx="12" fill="var(--pan)" stroke="var(--line)" stroke-width="1.4" stroke-dasharray="4 4"/>
-  <rect x="56" y="24" width="68" height="76" rx="8" fill="var(--surface)" stroke="var(--line)" stroke-width="1.2"/>
-  <circle cx="72" cy="40" r="5" fill="var(--acc-soft)" stroke="var(--acc)" stroke-width="1.3"/>
-  <line x1="84" y1="40" x2="110" y2="40" stroke="var(--line)" stroke-width="2.5" stroke-linecap="round"/>
-  <line x1="68" y1="58" x2="112" y2="58" stroke="var(--line)" stroke-width="2" stroke-linecap="round"/>
-  <line x1="68" y1="70" x2="104" y2="70" stroke="var(--line)" stroke-width="2" stroke-linecap="round"/>
-  <line x1="68" y1="82" x2="92" y2="82" stroke="var(--line)" stroke-width="2" stroke-linecap="round"/>
+<svg class="empty-art" viewBox="0 0 72 56" width="68" height="52" fill="none" aria-hidden="true">
+  <rect x="18" y="6" width="36" height="44" rx="4" stroke="var(--line-strong)" stroke-width="1.3" stroke-dasharray="3 3"/>
+  <line x1="26" y1="20" x2="46" y2="20" stroke="var(--line-strong)" stroke-width="1.5" stroke-linecap="round"/>
+  <line x1="26" y1="28" x2="42" y2="28" stroke="var(--line)" stroke-width="1.5" stroke-linecap="round"/>
+  <circle cx="26" cy="38" r="2.2" fill="var(--acc)"/>
 </svg>`;
 
 const svg = (paths: string, size = 16): string =>
-  `<svg class="ico" viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`;
+  `<svg class="ico" viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`;
 
 export const ICONS = {
   docs: svg('<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/>'),
@@ -352,20 +241,20 @@ export function donutChartSvg(win: number, lose: number, wait: number, pctLabel:
   const r = 42;
   const circ = 2 * Math.PI * r;
   if (!total) {
-    return `<svg class="donut" viewBox="0 0 110 110" width="110" height="110" aria-hidden="true">
-      <circle cx="55" cy="55" r="${r}" fill="none" stroke="var(--line)" stroke-width="11"/>
+    return `<svg class="donut" viewBox="0 0 110 110" width="106" height="106" aria-hidden="true">
+      <circle cx="55" cy="55" r="${r}" fill="none" stroke="var(--line)" stroke-width="10"/>
       <text x="55" y="59" text-anchor="middle" fill="var(--mute)" font-size="16" font-weight="600">—</text>
     </svg>`;
   }
   const wLen = (win / total) * circ;
   const lLen = (lose / total) * circ;
   const pLen = (wait / total) * circ;
-  return `<svg class="donut" viewBox="0 0 110 110" width="110" height="110" aria-hidden="true">
-    <circle cx="55" cy="55" r="${r}" fill="none" stroke="var(--line)" stroke-width="11"/>
+  return `<svg class="donut" viewBox="0 0 110 110" width="106" height="106" aria-hidden="true">
+    <circle cx="55" cy="55" r="${r}" fill="none" stroke="var(--line)" stroke-width="10"/>
     <g transform="rotate(-90 55 55)">
-      <circle cx="55" cy="55" r="${r}" fill="none" stroke="var(--win)" stroke-width="11" stroke-dasharray="${wLen} ${circ}" stroke-dashoffset="0"/>
-      <circle cx="55" cy="55" r="${r}" fill="none" stroke="var(--lose)" stroke-width="11" stroke-dasharray="${lLen} ${circ}" stroke-dashoffset="${-wLen}"/>
-      <circle cx="55" cy="55" r="${r}" fill="none" stroke="var(--wait)" stroke-width="11" stroke-dasharray="${pLen} ${circ}" stroke-dashoffset="${-(wLen + lLen)}"/>
+      <circle cx="55" cy="55" r="${r}" fill="none" stroke="var(--win)" stroke-width="10" stroke-dasharray="${wLen} ${circ}" stroke-dashoffset="0"/>
+      <circle cx="55" cy="55" r="${r}" fill="none" stroke="var(--lose)" stroke-width="10" stroke-dasharray="${lLen} ${circ}" stroke-dashoffset="${-wLen}"/>
+      <circle cx="55" cy="55" r="${r}" fill="none" stroke="var(--wait)" stroke-width="10" stroke-dasharray="${pLen} ${circ}" stroke-dashoffset="${-(wLen + lLen)}"/>
     </g>
     <text x="55" y="59" text-anchor="middle" fill="var(--ink)" font-size="18" font-weight="700">${pctLabel}</text>
   </svg>`;
@@ -374,10 +263,10 @@ export function donutChartSvg(win: number, lose: number, wait: number, pctLabel:
 export function monthlyTrendSvg(buckets: Array<{ label: string; total: number; win: number }>): string {
   if (!buckets.length) return '';
   const w = 520;
-  const h = 136;
+  const h = 132;
   const padX = 28;
-  const padTop = 18;
-  const padBot = 28;
+  const padTop = 16;
+  const padBot = 26;
   const maxVal = Math.max(1, ...buckets.map((b) => b.total));
   const chartH = h - padTop - padBot;
   const stepX = buckets.length > 1 ? (w - padX * 2) / (buckets.length - 1) : 0;
@@ -389,20 +278,20 @@ export function monthlyTrendSvg(buckets: Array<{ label: string; total: number; w
     return { ...b, x, yTot, yWin };
   });
 
-  const barW = Math.min(28, Math.max(12, (w - padX * 2) / Math.max(4, buckets.length * 2.2)));
+  const barW = Math.min(26, Math.max(12, (w - padX * 2) / Math.max(4, buckets.length * 2.2)));
   const bars = pts
     .map(
       (p) => `
-      <rect x="${(p.x - barW / 2).toFixed(1)}" y="${p.yTot.toFixed(1)}" width="${barW.toFixed(1)}" height="${(padTop + chartH - p.yTot).toFixed(1)}" rx="4" fill="var(--pan)" stroke="var(--line-strong)" stroke-width="1"/>
-      <rect x="${(p.x - barW / 2).toFixed(1)}" y="${p.yWin.toFixed(1)}" width="${barW.toFixed(1)}" height="${(padTop + chartH - p.yWin).toFixed(1)}" rx="4" fill="var(--win-soft)" stroke="var(--win)" stroke-width="1"/>
-      <text x="${p.x.toFixed(1)}" y="${h - 8}" text-anchor="middle" fill="var(--mute)" font-family="ui-monospace, monospace" font-size="10.5">${p.label}</text>
+      <rect x="${(p.x - barW / 2).toFixed(1)}" y="${p.yTot.toFixed(1)}" width="${barW.toFixed(1)}" height="${(padTop + chartH - p.yTot).toFixed(1)}" rx="3" fill="var(--pan)" stroke="var(--line-strong)" stroke-width="1"/>
+      <rect x="${(p.x - barW / 2).toFixed(1)}" y="${p.yWin.toFixed(1)}" width="${barW.toFixed(1)}" height="${(padTop + chartH - p.yWin).toFixed(1)}" rx="3" fill="var(--win-soft)" stroke="var(--win)" stroke-width="1"/>
+      <text x="${p.x.toFixed(1)}" y="${h - 7}" text-anchor="middle" fill="var(--mute)" font-family="ui-monospace, monospace" font-size="10.5">${p.label}</text>
     `,
     )
     .join('');
 
   const linePath = pts.length > 1 ? `M ${pts.map((p) => `${p.x.toFixed(1)} ${p.yTot.toFixed(1)}`).join(' L ')}` : '';
   const dots = pts
-    .map((p) => `<circle cx="${p.x.toFixed(1)}" cy="${p.yTot.toFixed(1)}" r="3.5" fill="var(--surface)" stroke="var(--acc)" stroke-width="2"/>`)
+    .map((p) => `<circle cx="${p.x.toFixed(1)}" cy="${p.yTot.toFixed(1)}" r="3" fill="var(--surface)" stroke="var(--acc)" stroke-width="1.8"/>`)
     .join('');
 
   return `<svg class="trend-svg" viewBox="0 0 ${w} ${h}" width="100%" height="${h}" aria-hidden="true">
@@ -410,7 +299,7 @@ export function monthlyTrendSvg(buckets: Array<{ label: string; total: number; w
     <line x1="${padX}" y1="${padTop + chartH / 2}" x2="${w - padX}" y2="${padTop + chartH / 2}" stroke="var(--line)" stroke-dasharray="3 4"/>
     <line x1="${padX}" y1="${padTop + chartH}" x2="${w - padX}" y2="${padTop + chartH}" stroke="var(--line)"/>
     ${bars}
-    ${linePath ? `<path d="${linePath}" fill="none" stroke="var(--acc)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>` : ''}
+    ${linePath ? `<path d="${linePath}" fill="none" stroke="var(--acc)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>` : ''}
     ${dots}
   </svg>`;
 }
